@@ -105,6 +105,28 @@ uint32_t sharedStateGetUpdatedMs(size_t sensorIndex)
     return t;
 }
 
+bool sharedStateGetNearestIndex(size_t &sensorIndex, float &nearestCm)
+{
+    bool found = false;
+    if (xSemaphoreTake(s_mutex, pdMS_TO_TICKS(MUTEX_TIMEOUT_MS)) == pdTRUE)
+    {
+        for (size_t i = 0; i < SENSOR_COUNT; ++i)
+        {
+            if (s_valid[i] && s_distanceCm[i] > 0.0f)
+            {
+                if (!found || s_distanceCm[i] < nearestCm)
+                {
+                    nearestCm = s_distanceCm[i];
+                    sensorIndex = i;
+                    found = true;
+                }
+            }
+        }
+        xSemaphoreGive(s_mutex);
+    }
+    return found;
+}
+
 bool sharedStateGetNearest(float &nearestCm)
 {
     bool found = false;

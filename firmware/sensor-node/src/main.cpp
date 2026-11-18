@@ -16,6 +16,7 @@
 
 #include <Arduino.h>
 #include "buzzer.h"
+#include "voice_alert.h"
 #include "distance_filter.h"
 #include "espnow_client.h"
 #include "espnow_protocol.h"
@@ -24,6 +25,7 @@
 #include "task_cfg.h"
 #include "thresholds.h"
 #include "ultrasonic_sensor.h"
+
 
 #if USE_COREIOT
 #include "coreiot_client.h"
@@ -44,6 +46,7 @@ volatile float g_test_standard_cm[SENSOR_COUNT] = TBS_ALGO_STD_CM_INIT;
 static TaskHandle_t s_sensorTaskHandle = nullptr;
 static TaskHandle_t s_networkTaskHandle = nullptr;
 static TaskHandle_t s_buzzerTaskHandle = nullptr;
+static TaskHandle_t s_voiceAlertTaskHandle = nullptr;
 
 static EspNowClient s_espNowClient;
 
@@ -493,29 +496,28 @@ void setup()
         &s_networkTaskHandle,
         0);
 
-    // Task buzzer - core 0 (toggle GPIO millis()).
+    // 3. Task Âm thanh cảnh báo (Core 0): Chọn Loa hoặc Còi
+#if USE_VOICE_ALERT
+    // Dùng Loa phát giọng nói (DFPlayer Mini)
     xTaskCreatePinnedToCore(
-        buzzerTask,
-        "BuzzerTask",
-        2048,
-        nullptr,
-        1,
-        &s_buzzerTaskHandle,
-        0);
-
-#if USE_COREIOT
-    // Task CoreIoT/MQTT - core 0 (publish telemetry).
+        voiceAlertTask, "VoiceAlertTask", 4096, nullptr, 1, &s_voiceAlertTaskHandle, 0);
+#else
+    // Dùng Còi bíp bíp truyền thống
     xTaskCreatePinnedToCore(
-        coreiotTask,
-        "CoreIoTTask",
-        4096,
-        nullptr,
-        1,
-        &s_coreiotTaskHandle,
-        0);
+        buzzerTask, "BuzzerTask", 2048, nullptr, 1, &s_buzzerTaskHandle, 0);
 #endif
 
+// 4. Task CoreIoT / MQTT gửi lên Cloud (Core 0) — VẪN NGUYÊN VẸN Ở ĐÂY
+#if USE_COREIOT
+    xTaskCreatePinnedToCore(
+        coreiotTask, "CoreIoTTask", 4096, nullptr, 1, &s_coreiotTaskHandle, 0);
+#endif
+    // 5. Đăng ký theo dõi sức khỏe hệ thống (Soak test)
+#if USE_VOICE_ALERT
+    soakHeartbeatSetTasks(s_sensorTaskHandle, s_networkTaskHandle, s_voiceAlertTaskHandle);
+#else
     soakHeartbeatSetTasks(s_sensorTaskHandle, s_networkTaskHandle, s_buzzerTaskHandle);
+#endif
 }
 
 void loop()

@@ -28,6 +28,12 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+/* ==================================================================
+ * Cảnh báo âm thanh loa I2S (MAX98357A) — sensor-node
+ * ================================================================== */
+#define VOICE_I2S_BCLK_PIN 12  /* Bit Clock nối BCLK trên MAX98357A */
+#define VOICE_I2S_LRC_PIN  13  /* Word Select nối LRC trên MAX98357A */
+#define VOICE_I2S_DOUT_PIN 2   /* Data Out nối DIN trên MAX98357A (Chân D2 trên Yolo UNO) */
 
 /* ==================================================================
  * Vùng phân loại cảnh báo (dùng chung cả 2 board)

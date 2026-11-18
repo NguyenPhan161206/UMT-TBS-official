@@ -34,3 +34,6 @@ bool sharedStateGetNearest(float &nearestCm);
 void sharedStateSetMute(bool mute);
 // Đọc trạng thái Mute còi
 bool sharedStateGetMute();
+
+// Lấy khoảng cách nhỏ nhất VÀ vị trí cảm biến (0..5) tương ứng
+bool sharedStateGetNearestIndex(size_t &sensorIndex, float &nearestCm);
