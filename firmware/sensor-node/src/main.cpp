@@ -7,7 +7,7 @@
 //
 // Tasks:
 //   SensorTask  (core 1)  đọc/lọc lần lượt từng cảm biến -> SharedState
-//   BuzzerTask  (core 0)  kêu còi theo khoảng cách gần nhất (non-blocking)
+//   VoiceAlertTask / BuzzerTask (core 0) MAX98357A hoặc còi dự phòng
 //   NetworkTask (core 0)  gửi ESP-NOW tới waveshare-screen (đường chính)
 //   [CoreIoTTask] (core 0) publish telemetry MQTT — chỉ khi USE_COREIOT=1
 //
@@ -15,6 +15,7 @@
 // =========================================================
 
 #include <Arduino.h>
+#include <cstdlib>
 #include "buzzer.h"
 #include "voice_alert.h"
 #include "distance_filter.h"
@@ -466,6 +467,13 @@ static void coreiotTask(void *pvParameters)
 // SETUP / LOOP
 // =========================================================
 
+static void requireTaskCreated(BaseType_t result, const char *name)
+{
+    if (result == pdPASS) return;
+    Serial.printf("[STARTUP] FATAL: create %s failed (%d)\n", name, (int)result);
+    std::abort();
+}
+
 void setup()
 {
     Serial.begin(115200);
@@ -476,41 +484,33 @@ void setup()
 
     // Task đọc/lọc cảm biến - ưu tiên cao hơn vì có ràng buộc thời gian
     // (timeout Echo tính bằng us). Core 1.
-    xTaskCreatePinnedToCore(
-        sensorTask,
-        "SensorTask",
-        4096,
-        nullptr,
-        2,
-        &s_sensorTaskHandle,
-        1);
+    requireTaskCreated(xTaskCreatePinnedToCore(
+        sensorTask, "SensorTask", 4096, nullptr, 2, &s_sensorTaskHandle, 1), "SensorTask");
 
     // Task mạng (ESP-NOW) - core 0, tách khỏi core 1 (đo/lọc cảm biến)
     // để gửi không ảnh hưởng timing đo.
-    xTaskCreatePinnedToCore(
-        networkTask,
-        "NetworkTask",
-        4096,
-        nullptr,
-        1,
-        &s_networkTaskHandle,
-        0);
+    requireTaskCreated(xTaskCreatePinnedToCore(
+        networkTask, "NetworkTask", 4096, nullptr, 1, &s_networkTaskHandle, 0), "NetworkTask");
 
     // 3. Task Âm thanh cảnh báo (Core 0): Chọn Loa hoặc Còi
 #if USE_VOICE_ALERT
-    // Dùng Loa phát giọng nói (DFPlayer Mini)
-    xTaskCreatePinnedToCore(
-        voiceAlertTask, "VoiceAlertTask", 4096, nullptr, 1, &s_voiceAlertTaskHandle, 0);
+    // MAX98357A; handle có thể là task còi nếu task voice không cấp phát được.
+    if (!voiceAlertStart(&s_voiceAlertTaskHandle))
+    {
+        Serial.println(F("[STARTUP] FATAL: neither voice nor buzzer task could start"));
+        std::abort();
+    }
 #else
     // Dùng Còi bíp bíp truyền thống
-    xTaskCreatePinnedToCore(
-        buzzerTask, "BuzzerTask", 2048, nullptr, 1, &s_buzzerTaskHandle, 0);
+    requireTaskCreated(xTaskCreatePinnedToCore(
+        buzzerTask, "BuzzerTask", 2048, nullptr, 1, &s_buzzerTaskHandle, 0), "BuzzerTask");
 #endif
 
-// 4. Task CoreIoT / MQTT gửi lên Cloud (Core 0) — VẪN NGUYÊN VẸN Ở ĐÂY
+    // Cloud là đường phụ: lỗi cấp phát phải được báo, không làm mất cảnh báo local.
 #if USE_COREIOT
-    xTaskCreatePinnedToCore(
-        coreiotTask, "CoreIoTTask", 4096, nullptr, 1, &s_coreiotTaskHandle, 0);
+    if (xTaskCreatePinnedToCore(
+        coreiotTask, "CoreIoTTask", 4096, nullptr, 1, &s_coreiotTaskHandle, 0) != pdPASS)
+        Serial.println(F("[STARTUP] CoreIoT task unavailable; local warning tasks remain active"));
 #endif
     // 5. Đăng ký theo dõi sức khỏe hệ thống (Soak test)
 #if USE_VOICE_ALERT

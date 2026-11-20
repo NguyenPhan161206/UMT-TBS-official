@@ -1,0 +1,53 @@
+{
+  "project_name": "MAX98357A voice reliability — code-only",
+  "total_steps": 3,
+  "roadmap": [
+    {
+      "step_id": 1,
+      "task_title": "Bound I2S writes and recover to buzzer with regression tests",
+      "target_files": [
+        "firmware/sensor-node/src/voice_alert.cpp",
+        "firmware/sensor-node/include/voice_alert.h",
+        "tools/voice/test_voice_alert_runtime.py"
+      ],
+      "prerequisites": [],
+      "objective": "Keep voiceAlertInit/voiceAlertTask; add bool voiceAlertStart(TaskHandle_t *handle) to check creation and fall back to buzzer. Bound writes, handle partial/error/zero-progress, disable unintended MCLK, clean driver on failure, retry init boundedly, and test actual module using fake Arduino/I2S/RTOS.",
+      "definition_of_done": "Host regression tests exercise injected write errors, partial writes, zero progress, deadlines, mute/preempt, init cleanup/retry, task fallback and healthy output. Firmware builds without modifying shared pins or PCM assets.",
+      "verification_command": "python3.12 -m pytest tools/voice/test_voice_alert_runtime.py -q",
+      "risk": "medium"
+    },
+    {
+      "step_id": 2,
+      "task_title": "Wire checked audio startup and guard shared mutex initialization",
+      "target_files": [
+        "firmware/sensor-node/src/main.cpp",
+        "firmware/sensor-node/src/shared_state.cpp",
+        "tools/voice/test_shared_state_init.py"
+      ],
+      "prerequisites": [
+        1
+      ],
+      "objective": "Wire bool voiceAlertStart(TaskHandle_t *handle), diagnose creation failure, and fail explicitly if shared mutex creation fails. Preserve measurement/network scheduling and payload. Add executable failure-injection regression for shared initialization.",
+      "definition_of_done": "New tests prove mutex allocation failure cannot silently proceed; main uses checked audio starter, no new firmware file exceeds 400 lines and preexisting main.cpp size debt is recorded without expanding scope.",
+      "verification_command": "python3.12 -m pytest tools/voice -q",
+      "risk": "medium",
+      "notes": "main.cpp is already 528 lines. Preserve scope and do not grow the file; record existing R7 debt rather than refactoring sensor/network algorithms just to change audio startup."
+    },
+    {
+      "step_id": 3,
+      "task_title": "Align release gates with app partition and run voice tests in CI",
+      "target_files": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/release.yml",
+        "docs/handoff/ANTIGRAVITY_VOICE_ALERT_HANDOFF.md"
+      ],
+      "prerequisites": [
+        2
+      ],
+      "objective": "Use measured sensor app partition 3342336 bytes to keep an explicit 3000000-byte size cap in CI and release; add host voice regression to CI and clarify current GPIO2 DIN versus historical GPIO14 proposal.",
+      "definition_of_done": "CI and release cap sensor binaries at 3000000 bytes below app partition; CI runs host voice pytest; handoff explicitly distinguishes current code and old proposal. Both default and CoreIoT firmware builds fit cap using dummy credentials in an isolated copy.",
+      "verification_command": "python3.12 -m pytest tools/guard/test_guard.py tools/voice -q",
+      "risk": "medium"
+    }
+  ]
+}
