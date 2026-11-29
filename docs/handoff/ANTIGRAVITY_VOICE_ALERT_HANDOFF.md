@@ -1,5 +1,11 @@
 # HANDOFF cho Antigravity — Cảnh báo giọng nói thay còi bíp (sensor-node)
 
+> **Cập nhật chân 2026-11-28:** theo yêu cầu đồng bộ với dây trên Yolo UNO OhStem,
+> cấu hình hiện tại là **A5/GPIO12 -> BCLK, A0/GPIO1 -> LRC, A1/GPIO2 -> DIN**.
+> GPIO13 trong phần lịch sử bên dưới là cấu hình cũ; D2 không phải GPIO2.
+> Xem `docs/logs/SENSOR_NODE_VOICE_PINMAP_20261128_LOG.md` để biết build/flash
+> và giới hạn nghiệm thu. Nguồn chân duy nhất vẫn là `firmware/shared/thresholds.h`.
+
 > **Cập nhật triển khai 2026-11-20 — nhánh `khuong`:** firmware hiện đã có MAX98357A
 > I2S và clip PCM nhúng; các bước/thuật toán bên dưới là đề xuất lịch sử, không phải
 > bảng nghiệm thu hiện tại. Phần sửa độ tin cậy code theo

@@ -1,0 +1,52 @@
+{
+  "id": "voice-alert-prototype-v1",
+  "date": "2026-10-31",
+  "status": "retired_by_user",
+  "previous_status": "implemented_pending_manual_acceptance",
+  "retired_date": "2026-11-29",
+  "retired_reason": "Desktop-only prototype removed at user request; sensor-node firmware does not depend on it. Steps below preserve historical results, not active verification commands or hardware acceptance.",
+  "steps": [
+    {
+      "id": "VA01",
+      "title": "Khảo sát và phạm vi",
+      "status": "completed",
+      "verification_command": "python3 prototypes/voice-alert/tests/test_assets.py"
+    },
+    {
+      "id": "VA02",
+      "title": "Cấu hình và WAV",
+      "status": "completed",
+      "verification_command": "python3 prototypes/voice-alert/generate_audio.py"
+    },
+    {
+      "id": "VA03",
+      "title": "Engine cảnh báo",
+      "status": "completed",
+      "verification_command": "node prototypes/voice-alert/tests/engine.test.js"
+    },
+    {
+      "id": "VA04",
+      "title": "Giao diện và âm thanh",
+      "status": "implemented_pending_browser_qa",
+      "verification_command": "node prototypes/voice-alert/tests/audio_adapter.test.js"
+    },
+    {
+      "id": "VA05",
+      "title": "HTML tự chạy",
+      "status": "completed",
+      "verification_command": "python3 prototypes/voice-alert/build.py"
+    },
+    {
+      "id": "VA06",
+      "title": "Hướng dẫn và kiểm chứng",
+      "status": "completed",
+      "verification_command": "python3 prototypes/voice-alert/tests/test_assets.py"
+    },
+    {
+      "id": "VA07",
+      "title": "Nghe thử và QA trình duyệt",
+      "status": "pending",
+      "verification_command": "Thực hiện 12 bước nghiệm thu trong prototypes/voice-alert/README.md"
+    }
+  ]
+}

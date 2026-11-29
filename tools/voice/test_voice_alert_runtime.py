@@ -238,7 +238,7 @@ int main(int argc,char** argv) {
     } else {
         voiceAlertInit();
         assert(s_i2sReady && pins.mck_io_num==-1);
-        assert(pins.bck_io_num==12 && pins.ws_io_num==13 && pins.data_out_num==2);
+        assert(pins.bck_io_num==12 && pins.ws_io_num==1 && pins.data_out_num==2);
         if (mode=="muted") muted=true;
         PlaybackResult result=playClipI2S(mode=="empty"?11:0,true);
         if (mode=="healthy" || mode=="partial") {

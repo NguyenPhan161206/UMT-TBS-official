@@ -31,9 +31,9 @@ extern "C" {
 /* ==================================================================
  * Cảnh báo âm thanh loa I2S (MAX98357A) — sensor-node
  * ================================================================== */
-#define VOICE_I2S_BCLK_PIN 12  /* Bit Clock nối BCLK trên MAX98357A */
-#define VOICE_I2S_LRC_PIN  13  /* Word Select nối LRC trên MAX98357A */
-#define VOICE_I2S_DOUT_PIN 2   /* Data Out nối DIN trên MAX98357A (Chân D2 trên Yolo UNO) */
+#define VOICE_I2S_BCLK_PIN 12  /* Yolo UNO A5/SCL -> MAX98357A BCLK; không phải D12 */
+#define VOICE_I2S_LRC_PIN  1   /* Yolo UNO A0 -> MAX98357A LRC/WS */
+#define VOICE_I2S_DOUT_PIN 2   /* Yolo UNO A1 -> MAX98357A DIN; không phải D2 */
 
 /* ==================================================================
  * Vùng phân loại cảnh báo (dùng chung cả 2 board)
@@ -157,6 +157,15 @@ static const sensor_pin_cfg_t SENSOR_PINS[] = {
 
 /* Chặn lệch số cảm biến vật lý so với 6 slot (R4). */
 TBS_STATIC_ASSERT(SENSOR_COUNT == 6, "SENSOR_COUNT must equal 6 sensor slots");
+
+TBS_STATIC_ASSERT(VOICE_I2S_BCLK_PIN != VOICE_I2S_LRC_PIN &&
+                  VOICE_I2S_BCLK_PIN != VOICE_I2S_DOUT_PIN &&
+                  VOICE_I2S_LRC_PIN != VOICE_I2S_DOUT_PIN,
+                  "Voice I2S pins must be distinct");
+TBS_STATIC_ASSERT(VOICE_I2S_BCLK_PIN != BUZZER_PIN &&
+                  VOICE_I2S_LRC_PIN != BUZZER_PIN &&
+                  VOICE_I2S_DOUT_PIN != BUZZER_PIN,
+                  "Voice I2S pins must not overlap the buzzer pin");
 
 /* Nhả cảnh báo cần >= 2 mẫu (1 mẫu = quay lại lỗi echo ảo) và phải nằm gọn trong lịch sử bộ lọc. */
 TBS_STATIC_ASSERT(FILTER_RELEASE_CONFIRM_SAMPLES >= 2 && FILTER_RELEASE_CONFIRM_SAMPLES <= FILTER_HISTORY_SIZE,
