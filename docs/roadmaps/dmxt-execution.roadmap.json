@@ -1,0 +1,226 @@
+{
+  "project_name": "DMXT execution phases",
+  "total_steps": 15,
+  "roadmap": [
+    {
+      "step_id": 1,
+      "task_title": "Rà soát bảo mật và điều phối",
+      "target_files": [
+        "docs/roadmaps/dmxt-execution.state.md"
+      ],
+      "prerequisites": [],
+      "objective": "Thu hồi Jira token đã lộ; kiểm kê và xử lý DMXT-61, chốt owner, xe và hạn thực tế DMXT-78.",
+      "definition_of_done": "Có biên bản người chịu trách nhiệm, thời gian và xác nhận đổi token/mật khẩu; không chứa credential.",
+      "verification_command": "python3 tools/guard/scan_secrets.py"
+    },
+    {
+      "step_id": 2,
+      "task_title": "Đo đặc tính cảm biến",
+      "target_files": [
+        "docs/ACCURACY_TEST.md",
+        "docs/logs/ACCURACY_DMXT55_LOG.md"
+      ],
+      "prerequisites": [
+        1
+      ],
+      "objective": "DMXT-79: khảo sát 0–30 cm, cảnh thoáng, rút dây, lưu raw và metadata.",
+      "definition_of_done": "Có dữ liệu gốc và bảng phân loại cho từng điều kiện; không suy timeout phân biệt lỗi vật lý.",
+      "verification_command": "python3.12 -m pytest tools/accuracy -q"
+    },
+    {
+      "step_id": 3,
+      "task_title": "Đặc tả và test near-field",
+      "target_files": [
+        "firmware/sensor-node/test/test_distance_filter.cpp",
+        "firmware/shared/thresholds.h"
+      ],
+      "prerequisites": [
+        2
+      ],
+      "objective": "DMXT-80: định nghĩa trạng thái giữ/nhả có giới hạn và test các ca lỗi.",
+      "definition_of_done": "Test mô tả rõ valid, timeout, mất dây, giữ/nhả và hồi phục; phân biệt giả định và quan sát.",
+      "verification_command": "(cd firmware/sensor-node && python3.12 -m platformio test -e native)"
+    },
+    {
+      "step_id": 4,
+      "task_title": "Triển khai giữ cảnh báo gần",
+      "target_files": [
+        "firmware/sensor-node/src/main.cpp",
+        "firmware/sensor-node/src/buzzer.cpp"
+      ],
+      "prerequisites": [
+        3
+      ],
+      "objective": "DMXT-80: thực hiện cơ chế an toàn theo hợp đồng được duyệt; giữ health độc lập hazard.",
+      "definition_of_done": "Test native và build qua; nghiệm thu phần cứng có log riêng, không dùng dữ liệu cũ như phép đo hợp lệ.",
+      "verification_command": "(cd firmware/sensor-node && python3.12 -m platformio run -e yolo_uno)"
+    },
+    {
+      "step_id": 5,
+      "task_title": "Khảo sát và cải thiện cảnh thoáng",
+      "target_files": [
+        "firmware/sensor-node/src/main.cpp",
+        "firmware/sensor-node/src/distance_filter.cpp"
+      ],
+      "prerequisites": [
+        2,
+        4
+      ],
+      "objective": "DMXT-81: test và xử lý first detection, chu kỳ quét, health; không suy phân biệt hỏng dây từ timeout đơn lẻ.",
+      "definition_of_done": "Có test hồi quy và đo chu kỳ/first detection; không tuyên bố phân biệt chắc chắn nếu phần cứng không đủ thông tin.",
+      "verification_command": "(cd firmware/sensor-node && python3.12 -m platformio test -e native)"
+    },
+    {
+      "step_id": 6,
+      "task_title": "Probe sensor-node",
+      "target_files": [
+        "firmware/sensor-node/platformio.ini",
+        "firmware/sensor-node/src/main.cpp"
+      ],
+      "prerequisites": [
+        5
+      ],
+      "objective": "DMXT-82: thêm môi trường probe đo các mốc sensor và còi, không làm thay đổi firmware phát hành.",
+      "definition_of_done": "Build probe và firmware thường; chứng minh chuỗi probe không có trong ELF thường và ghi giới hạn overhead.",
+      "verification_command": "(cd firmware/sensor-node && python3.12 -m platformio run -e yolo_uno)"
+    },
+    {
+      "step_id": 7,
+      "task_title": "Probe màn hình và phân tích",
+      "target_files": [
+        "firmware/waveshare-screen/platformio.ini",
+        "firmware/waveshare-screen/src/main.c",
+        "tools/latency/measure_latency.py"
+      ],
+      "prerequisites": [
+        6
+      ],
+      "objective": "DMXT-82: thêm mốc nhận/dispatch/vẽ và phân tích; làm rõ đồng bộ clock.",
+      "definition_of_done": "Build màn hình, test parser; chứng minh cách ghép mốc và sai số, không trừ đồng hồ chưa đồng bộ.",
+      "verification_command": "(cd firmware/waveshare-screen && python3.12 -m platformio run -e yolo_uno)"
+    },
+    {
+      "step_id": 8,
+      "task_title": "Thiết kế định dạng field log",
+      "target_files": [
+        "firmware/sensor-node/platformio.ini",
+        "firmware/sensor-node/src/main.cpp"
+      ],
+      "prerequisites": [
+        5
+      ],
+      "objective": "DMXT-85: env fieldlog, mốc raw/class/health/zone, không đổi hành vi.",
+      "definition_of_done": "Build env mới và release, so hành vi/timing; dữ liệu slot đúng ánh xạ.",
+      "verification_command": "(cd firmware/sensor-node && python3.12 -m platformio run -e yolo_uno)"
+    },
+    {
+      "step_id": 9,
+      "task_title": "Ghi và phân tích dữ liệu hiện trường",
+      "target_files": [
+        "tools/fieldtest/record_fieldtest.py",
+        "tools/fieldtest/analyze_fieldtest.py",
+        "tools/fieldtest/test_fieldtest.py"
+      ],
+      "prerequisites": [
+        8
+      ],
+      "objective": "DMXT-85/59: ghi nhãn, tính vùng phủ, bỏ sót, báo nhầm và Wilson 95%.",
+      "definition_of_done": "Pytest tập tổng hợp, đủ ca biên; test 5 phút trên bàn với dữ liệu và metadata.",
+      "verification_command": "python3.12 -m pytest tools/fieldtest -q"
+    },
+    {
+      "step_id": 10,
+      "task_title": "Kiểm chứng lỗi trên hai board",
+      "target_files": [
+        "docs/TEST_PROTOCOL.md",
+        "docs/logs/FALSE_ALARM_LOG.md"
+      ],
+      "prerequisites": [
+        4,
+        5
+      ],
+      "objective": "DMXT-44/74/77/87: rút dây, mất link, stale, gần và hồi phục; dựng F1/F2/F3.",
+      "definition_of_done": "Log mỗi lượt, video và commit; đo thời gian, không kết luận pass chỉ từ host.",
+      "verification_command": "python3 -m serial.tools.list_ports -v"
+    },
+    {
+      "step_id": 11,
+      "task_title": "Đo độ trễ vật lý",
+      "target_files": [
+        "docs/LATENCY_TEST.md",
+        "docs/logs/ALERT_LATENCY_LOG.md"
+      ],
+      "prerequisites": [
+        7,
+        10
+      ],
+      "objective": "DMXT-83: đo video theo V1–V5 và lập ngân sách trễ.",
+      "definition_of_done": "Lưu CSV và video, p50/p95, độ phân giải khung, so sánh probe và giới hạn; không dùng số radio làm độ trễ vật lý.",
+      "verification_command": "python3.12 -m pytest tools/latency -q"
+    },
+    {
+      "step_id": 12,
+      "task_title": "Lắp và khảo sát trên xe",
+      "target_files": [
+        "docs/HARDWARE_INSTALLATION.md",
+        "docs/logs/VEHICLE_INSTALL_LOG.md"
+      ],
+      "prerequisites": [
+        1,
+        7,
+        9,
+        10
+      ],
+      "objective": "DMXT-76/84/56: đo hình học, lắp, nhiễu chéo, mặt đường, nguồn, radio.",
+      "definition_of_done": "Biên bản vị trí/ảnh, raw, điều kiện, so sánh trên bàn/trên xe và xác nhận xe an toàn.",
+      "verification_command": "python3 -m serial.tools.list_ports -v"
+    },
+    {
+      "step_id": 13,
+      "task_title": "Thử sáu cảm biến và phân tích",
+      "target_files": [
+        "docs/FIELD_TEST.md",
+        "docs/logs/FIELD_TEST_LOG.md"
+      ],
+      "prerequisites": [
+        9,
+        11,
+        12
+      ],
+      "objective": "DMXT-86: thực hiện phần A–D, đủ metadata và báo số thật.",
+      "definition_of_done": "Có dữ liệu từng lượt, phân tích k/n + CI, bản đồ, ghi hạn chế và báo GVHD theo Jira.",
+      "verification_command": "python3.12 -m pytest tools/fieldtest -q"
+    },
+    {
+      "step_id": 14,
+      "task_title": "Soak, accuracy và báo cáo",
+      "target_files": [
+        "docs/logs/SOAK_DMXT58_LOG.md",
+        "docs/logs/ACCURACY_DMXT55_LOG.md",
+        "report/Makefile"
+      ],
+      "prerequisites": [
+        11,
+        13
+      ],
+      "objective": "DMXT-71/72/73/75: đo bền và độ chính xác, tổng hợp bằng chứng và bản thảo.",
+      "definition_of_done": "Soak đủ thời lượng, bảng/raw và mô tả hạn chế, bản thảo biên dịch; không tự cập nhật nghiệm thu.",
+      "verification_command": "make -C report"
+    },
+    {
+      "step_id": 15,
+      "task_title": "Hoàn thiện tính năng và quản trị tồn đọng",
+      "target_files": [
+        "docs/roadmaps/vehicle-profile.state.md",
+        "docs/roadmaps/voice-reliability.state.md",
+        "docs/PROGRESS.md"
+      ],
+      "prerequisites": [
+        13
+      ],
+      "objective": "DMXT-28/33/47/48/62–70: thực hiện các nhánh còn lại theo kế hoạch chi tiết và quyền được giao.",
+      "definition_of_done": "Mỗi ticket có kết quả kiểm tra phù hợp; phân biệt host, thiết bị, cloud và quyền admin.",
+      "verification_command": "python3 tools/guard/arch_guard.py"
+    }
+  ]
+}
