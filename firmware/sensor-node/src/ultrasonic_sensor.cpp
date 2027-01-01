@@ -59,10 +59,12 @@ SensorReading UltrasonicSensor::readOnce() {
     reading.durationUs = 0;
     reading.distanceCm = 0.0f;
     reading.error = nullptr;
+    reading.readClass = SensorReadClass::VALID;
 
     // Echo phải ở LOW trước khi phát Trigger mới
     if (!waitEchoLow(ECHO_LOW_TIMEOUT_US)) {
         reading.error = "Echo bi giu HIGH truoc khi Trigger";
+        reading.readClass = SensorReadClass::ECHO_STUCK;
         return reading;
     }
 
@@ -84,6 +86,7 @@ SensorReading UltrasonicSensor::readOnce() {
 
     if (xSemaphoreTake(_echoSemaphore, timeoutTicks) != pdTRUE) {
         reading.error = "Khong nhan duoc Echo hop le (timeout)";
+        reading.readClass = SensorReadClass::NO_ECHO;
         return reading;
     }
 
@@ -96,12 +99,14 @@ SensorReading UltrasonicSensor::readOnce() {
     // Loại vùng mù (MIN_DISTANCE_CM từ shared thresholds.h)
     if (distanceCm < MIN_DISTANCE_CM) {
         reading.error = "Khoang cach duoi vung do";
+        reading.readClass = SensorReadClass::BELOW_MIN;
         return reading;
     }
 
     // Loại giá trị vượt phạm vi
     if (distanceCm > MAX_DISTANCE_CM) {
         reading.error = "Khong co Echo hop le hoac vuot pham vi do";
+        reading.readClass = SensorReadClass::OVER_MAX;
         return reading;
     }
 

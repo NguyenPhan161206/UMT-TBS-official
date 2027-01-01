@@ -65,9 +65,8 @@ pio device monitor -p /dev/ttyACM1 -b 115200
 
 ### 2.3 End-to-end cảnh báo (2 board)
 Đặt vật cản ở khoảng cách **gần/thân/khối** khác nhau:
-- **~80–100 cm** → `OVERALL: CAUTION` (vàng `0xFFD600`).
-- **< 30 cm** → `OVERALL: DANGER` (đỏ `0xFF1744`) + buzzer kêu
-  (sensor node, chế độ WARNING 3 s / DANGER 1 s tuỳ < 50 cm / < 20 cm).
+- **≤ 100 cm (trên 30 cm)** → `OVERALL: CAUTION` (vàng `0xFFD600`) + buzzer bíp 120 ms mỗi 1 s.
+- **≤ 30 cm** → `OVERALL: DANGER` (đỏ `0xFF1744`) + buzzer kêu liên tục.
 - **> 100 cm / không vật** → `OVERALL: SAFE`.
 
 **Tiêu chí PASS:** banner đổi đúng zone theo khoảng cách; NOT mặc định `--` cho

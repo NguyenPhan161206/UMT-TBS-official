@@ -21,6 +21,7 @@
 #include "esp_timer.h"
 #include "nvs_flash.h"
 
+#include "alert_probe.h"
 #include "coreiot_client.h"
 #include "espnow_receiver.h"
 #include "sensor_model.h"
@@ -148,6 +149,7 @@ static portMUX_TYPE s_espnow_mux = portMUX_INITIALIZER_UNLOCKED;
 static void on_espnow_rx(const espnow_sensor_msg_t *msg, int8_t rssi)
 {
     (void)rssi;
+    alert_probe_on_rx(msg);
     taskENTER_CRITICAL(&s_espnow_mux);
     memcpy(&s_latest_espnow_msg, msg, sizeof(espnow_sensor_msg_t));
     s_espnow_msg_pending = true;
@@ -182,6 +184,9 @@ static void espnow_ui_dispatch_timer_cb(lv_timer_t *timer)
         if (msg.valid[i]) {
             /* Cảm biến hoạt động tốt: cập nhật khoảng cách và health (đã có Deadband 3cm bên trong). */
             ui_dashboard_update_sensor(i, (uint16_t)msg.distance_cm[i]);
+            if (h == SENSOR_HEALTH_NEAR_HOLD) {
+                sensor_model_set_health((sensor_id_t)i, SENSOR_HEALTH_NEAR_HOLD);
+            }
         } else if (h == SENSOR_HEALTH_DISCONNECTED) {
             /* Mất kết nối: chỉ xóa và cập nhật UI khi trạng thái thay đổi. */
             sensor_reading_t cur = sensor_model_get((sensor_id_t)i);
@@ -195,6 +200,7 @@ static void espnow_ui_dispatch_timer_cb(lv_timer_t *timer)
 
     /* Đánh giá tổng thể 1 lần duy nhất sau khi duyệt hết 6 cảm biến */
     ui_dashboard_evaluate_hazard();
+    alert_probe_on_ui(&msg);
 }
 
 /* Watchdog chạy trên LVGL task (timer 250ms): nếu vừa hết link hoặc slot quá
@@ -290,6 +296,7 @@ void app_main(void)
     load_vehicle_profile();
     /* Ngay sau NVS init: dòng BOOT in ra cả khi các bước init sau bị treo/reset (soak, DMXT-58). */
     soak_heartbeat_start();
+    alert_probe_init();
 
     const esp_lv_adapter_rotation_t rotation = ESP_LV_ADAPTER_ROTATE_0;
     /* Chế độ NONE: Single PSRAM buffer, vẽ cục bộ (partial), không block task chờ VSYNC,
@@ -324,6 +331,7 @@ void app_main(void)
 
     lv_display_t *disp = esp_lv_adapter_register_display(&disp_config);
     assert(disp != NULL);
+    alert_probe_attach_display(disp);
 
     if (touch_handle != NULL) {
         esp_lv_adapter_touch_config_t touch_config = ESP_LV_ADAPTER_TOUCH_DEFAULT_CONFIG(disp, touch_handle);

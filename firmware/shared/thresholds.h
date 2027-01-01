@@ -63,6 +63,7 @@ typedef enum {
     SENSOR_HEALTH_OUT_OF_RANGE,  /* Cảm biến tốt, phía trước thoáng (echo timeout) */
     SENSOR_HEALTH_DISCONNECTED,  /* Mất kết nối / mất nguồn / đứt dây Echo-Trig    */
     SENSOR_HEALTH_STALE,         /* Quá hạn: màn hình không nhận dữ liệu mới        */
+    SENSOR_HEALTH_NEAR_HOLD,     /* Giữ DANGER khi vật vào vùng mù < MIN_DISTANCE_CM */
 } sensor_health_t;
 
 /* Ngưỡng phát hiện lỗi nhanh trên sensor-node:
@@ -121,6 +122,16 @@ typedef enum {
  * nhầm khi chỉ miss vài xung lẻ tẻ do nhiễu âm học. */
 #define FILTER_RESET_AFTER_INVALID 3
 
+/* Giữ DANGER khi vật đi vào vùng mù gần (< MIN_DISTANCE_CM) — DMXT-80. */
+#define NEAR_HOLD_ENTER_BELOW_MIN   2
+#define NEAR_HOLD_ENTER_MISS        2
+#define NEAR_HOLD_ARM_CM            40.0f
+#define NEAR_HOLD_ARM_WINDOW_MS     500
+#define NEAR_HOLD_REPORT_CM         MIN_DISTANCE_CM
+#define NEAR_HOLD_EXIT_NEAR_SAMPLES 2
+/* X3 (chỉ toàn mẫu lỗi không có xung gần): giới hạn giữ an toàn chờ chốt Q2 của DMXT-79. */
+#define NEAR_HOLD_MAX_MS            5000
+
 /* ==================================================================
  * Layout vật lý 6 cảm biến (sensor-node)
  *
@@ -170,6 +181,16 @@ TBS_STATIC_ASSERT(VOICE_I2S_BCLK_PIN != BUZZER_PIN &&
 /* Nhả cảnh báo cần >= 2 mẫu (1 mẫu = quay lại lỗi echo ảo) và phải nằm gọn trong lịch sử bộ lọc. */
 TBS_STATIC_ASSERT(FILTER_RELEASE_CONFIRM_SAMPLES >= 2 && FILTER_RELEASE_CONFIRM_SAMPLES <= FILTER_HISTORY_SIZE,
                   "FILTER_RELEASE_CONFIRM_SAMPLES must be in [2, FILTER_HISTORY_SIZE]");
+
+/* Ràng buộc hợp đồng near-field hold (DMXT-80 M7). */
+TBS_STATIC_ASSERT(NEAR_HOLD_ARM_CM >= (float)SENSOR_DANGER_CM,
+                  "NEAR_HOLD_ARM_CM must be >= SENSOR_DANGER_CM");
+TBS_STATIC_ASSERT(NEAR_HOLD_REPORT_CM <= (float)SENSOR_DANGER_CM,
+                  "NEAR_HOLD_REPORT_CM must be <= SENSOR_DANGER_CM");
+TBS_STATIC_ASSERT(NEAR_HOLD_ENTER_BELOW_MIN >= 2 &&
+                  NEAR_HOLD_ENTER_MISS >= 2 &&
+                  NEAR_HOLD_EXIT_NEAR_SAMPLES >= 2,
+                  "Near-hold confirmation counts must be >= 2");
 
 #ifdef __cplusplus
 }

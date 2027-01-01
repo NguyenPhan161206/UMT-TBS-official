@@ -90,6 +90,17 @@ static void test_worst_zone_skip_stale(void)
     const uint8_t health_all_ok[6] = {0, 0, 0, 0, 0, 0};
     CHECK(hazard_has_sensor_fault(health_all_ok, 6) == false, "all OK -> no sensor fault");
 
+    /* DMXT-80 M9: SENSOR_HEALTH_NEAR_HOLD không phải lỗi và được tính vào vùng tệ nhất (DANGER). */
+    const uint16_t dist_near_hold[6] = {15, 200, 200, 200, 200, 200};
+    const uint8_t health_near_hold[6] = {
+        (uint8_t)SENSOR_HEALTH_NEAR_HOLD, (uint8_t)SENSOR_HEALTH_OK,
+        (uint8_t)SENSOR_HEALTH_OK, (uint8_t)SENSOR_HEALTH_OK,
+        (uint8_t)SENSOR_HEALTH_OK, (uint8_t)SENSOR_HEALTH_OK
+    };
+    CHECK(hazard_has_sensor_fault(health_near_hold, 6) == false, "NEAR_HOLD -> not a sensor fault");
+    CHECK(hazard_worst_zone(dist_near_hold, not_stale, health_near_hold, 6) == SENSOR_ZONE_DANGER,
+          "NEAR_HOLD slot at 15cm -> DANGER");
+
     /* Edge: n = 0 và NULL -> SAFE (không crash). */
     CHECK(hazard_worst_zone(NULL, NULL, NULL, 0) == SENSOR_ZONE_SAFE, "NULL/NULL/NULL/0 -> SAFE");
 }

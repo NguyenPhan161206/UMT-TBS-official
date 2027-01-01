@@ -16,11 +16,14 @@
 
 #include <Arduino.h>
 #include <cstdlib>
+#include "alert_probe.h"
 #include "buzzer.h"
 #include "voice_alert.h"
 #include "distance_filter.h"
 #include "espnow_client.h"
 #include "espnow_protocol.h"
+#include "field_log.h"
+#include "near_hold.h"
 #include "shared_state.h"
 #include "soak_heartbeat.h"
 #include "task_cfg.h"
@@ -63,6 +66,7 @@ static uint16_t s_espnow_seq = 0;
 // std::vector nên không có cấp phát heap/mảnh vụn bộ nhớ khi chạy.
 static UltrasonicSensor s_sensors[SENSOR_COUNT];
 static DistanceFilter s_filters[SENSOR_COUNT];
+static NearFieldHold s_nearHold[SENSOR_COUNT];
 static int s_invalidCount[SENSOR_COUNT] = {0};
 
 // =========================================================
@@ -151,6 +155,7 @@ static void sensorTask(void *pvParameters)
     {
         s_sensors[i].begin(SENSOR_PINS[i].trigPin, SENSOR_PINS[i].echoPin);
         s_filters[i].reset();
+        s_nearHold[i].reset();
     }
 
     // Chờ cảm biến ổn định sau khi cấp nguồn (không block task khác)
@@ -176,6 +181,8 @@ static void sensorTask(void *pvParameters)
     for (;;)
     {
         ++loopCount;
+        int64_t loopStartUs = alertProbeNowUs();
+        fieldLogBeginCycle();
         for (size_t i = 0; i < SENSOR_COUNT; ++i)
         {
             /* Cảm biến đã xác nhận DISCONNECTED: chỉ thăm dò lại 1 lần mỗi 10 chu kỳ (~1s).
@@ -192,10 +199,46 @@ static void sensorTask(void *pvParameters)
             if (curHealth == SENSOR_HEALTH_DISCONNECTED && ((loopCount + i) % 10 != 0))
 #endif
             {
+                fieldLogRecordSkipped(SENSOR_ESPNOW_SLOT[i], curHealth);
                 continue;
             }
 
             SensorReading reading = s_sensors[i].readOnce();
+            alertProbeOnRead(SENSOR_ESPNOW_SLOT[i], reading);
+            NearHoldResult nh = s_nearHold[i].update(reading.readClass, reading.distanceCm, millis());
+            if (nh.entered)
+                Serial.printf("[S%u] NEAR_HOLD enter reason=%s\n", (unsigned)i, nh.enterReason);
+            if (nh.exited)
+                Serial.printf("[S%u] NEAR_HOLD exit reason=%s held_ms=%lu\n", (unsigned)i, nh.exitReason, (unsigned long)nh.heldMs);
+            if (nh.holding)
+            {
+                s_invalidCount[i] = 0;
+                sharedStateSet(i, NEAR_HOLD_REPORT_CM, true);
+                sharedStateSetHealth(i, SENSOR_HEALTH_NEAR_HOLD);
+                alertProbeOnOut(SENSOR_ESPNOW_SLOT[i], NEAR_HOLD_REPORT_CM, true);
+                fieldLogRecordSample(SENSOR_ESPNOW_SLOT[i], reading, NEAR_HOLD_REPORT_CM, true, SENSOR_HEALTH_NEAR_HOLD, 1);
+                continue;
+            }
+            if (nh.exited && nh.hasExitSeed)
+            {
+                s_filters[i].seed(nh.seedSamples, nh.seedCount, nh.exitOutputCm);
+                s_invalidCount[i] = 0;
+                sharedStateSet(i, nh.exitOutputCm, true);
+                sharedStateSetHealth(i, SENSOR_HEALTH_OK);
+                alertProbeOnOut(SENSOR_ESPNOW_SLOT[i], nh.exitOutputCm, true);
+                fieldLogRecordSample(SENSOR_ESPNOW_SLOT[i], reading, nh.exitOutputCm, true, SENSOR_HEALTH_OK, 0);
+                continue;
+            }
+            if (nh.exited && nh.forceDisconnect)
+            {
+                s_filters[i].reset();
+                s_invalidCount[i] = 0;
+                sharedStateSet(i, 0.0f, false);
+                sharedStateSetHealth(i, SENSOR_HEALTH_DISCONNECTED);
+                alertProbeOnOut(SENSOR_ESPNOW_SLOT[i], 0.0f, false);
+                fieldLogRecordSample(SENSOR_ESPNOW_SLOT[i], reading, 0.0f, false, SENSOR_HEALTH_DISCONNECTED, 0);
+                continue;
+            }
 #if TBS_ACCURACY_PROBE
             if (reading.durationUs > 0)
             {
@@ -227,12 +270,10 @@ static void sensorTask(void *pvParameters)
                     distanceToText(hasStable, stableCm).c_str(),
                     s_invalidCount[i]);
 
-                /* Dynamic Fast-disconnect (Asymmetric Timeout):
-                 * Nếu xe đang ở gần (< 150cm) mà bị mất tín hiệu, xe máy đã đi khuất vào hư không.
-                 * Chỉ chờ 2 nhịp (200ms) để ngắt cảnh báo thay vì chờ 3 nhịp (300ms). */
+                /* Dynamic Fast-disconnect: không áp dụng khi đang armed near-field (DMXT-80 M4). */
                 int missThreshold = (hasStable && stableCm < 150.0f) ? 2 : SENSOR_FAULT_CONSECUTIVE_MISS;
 
-                if (s_invalidCount[i] >= missThreshold)
+                if (!nh.armed && s_invalidCount[i] >= missThreshold)
                 {
                     s_filters[i].reset();
                     sharedStateSet(i, 0.0f, false);
@@ -248,6 +289,12 @@ static void sensorTask(void *pvParameters)
                     sharedStateSet(i, 0.0f, false);
                     s_invalidCount[i] = 0;
                 }
+
+                float snapOut = 0.0f;
+                bool snapValid = sharedStateGet(i, snapOut);
+                alertProbeOnOut(SENSOR_ESPNOW_SLOT[i], snapOut, snapValid);
+                fieldLogRecordSample(SENSOR_ESPNOW_SLOT[i], reading, snapOut, snapValid,
+                                     sharedStateGetHealth(i), 0);
             }
             else
             {
@@ -270,14 +317,20 @@ static void sensorTask(void *pvParameters)
 #endif
 
                 sharedStateSet(i, result.outputCm, result.hasOutput);
+                alertProbeOnOut(SENSOR_ESPNOW_SLOT[i], result.outputCm, result.hasOutput);
 
                 /* Xác định health theo kết quả đo. */
                 sensor_health_t h = result.hasOutput
                                     ? SENSOR_HEALTH_OK
                                     : SENSOR_HEALTH_OUT_OF_RANGE;
                 sharedStateSetHealth(i, h);
+                fieldLogRecordSample(SENSOR_ESPNOW_SLOT[i], reading, result.outputCm,
+                                     result.hasOutput, h, 0);
             }
         }
+
+        fieldLogEmit(millis());
+        alertProbeOnLoop(loopStartUs);
 
         // vTaskDelayUntil giữ chu kỳ đo đều đặn, không cộng dồn độ trễ
         // và không chặn các task khác trong lúc chờ.
@@ -324,6 +377,7 @@ static void networkTask(void *pvParameters)
             }
 
             s_espNowClient.sendReading(msg);
+            alertProbeOnTx(msg);
             Serial.printf("DIST: [%.1f, %.1f, %.1f, %.1f, %.1f, %.1f]\n",
                           msg.distance_cm[0], msg.distance_cm[1], msg.distance_cm[2],
                           msg.distance_cm[3], msg.distance_cm[4], msg.distance_cm[5]);
@@ -479,6 +533,7 @@ void setup()
     Serial.begin(115200);
     delay(SERIAL_SETUP_DELAY_MS);
     soakHeartbeatBoot();
+    alertProbeInit();
 
     sharedStateInit();
 

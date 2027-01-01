@@ -88,4 +88,31 @@ Ghi lại cho mỗi lượt: khoảng cách 2 board, kênh Wi-Fi, loại mạng 
 
 ```bash
 python -m pytest tools/latency -q
+python tools/latency/test_alert_latency.py
 ```
+
+---
+
+## 6. Probe độ trễ cảnh báo đầu–cuối (DMXT-82)
+
+Khác với DMXT-57 (chỉ đo đoạn radio + tuổi mẫu), cờ `TBS_ALERT_PROBE=1` (env `yolo_uno_alertprobe` trên cả 2 board, kế thừa `yolo_uno_latency` để giữ RTT) đo chi tiết từng công đoạn từ mẫu đọc đầu tiên tới còi và tới khi LVGL hoàn tất khung vẽ:
+
+- **sensor-node** (`firmware/sensor-node`, env `yolo_uno_alertprobe`):
+  - `AL RD s=<i> t=<us> cls=<V|B|N|O|K> raw=<cm>` — ngay khi `readOnce()` trả về và vùng mẫu thô thay đổi.
+  - `AL OUT s=<i> t=<us> zone=<n> d=<cm>` — khi vùng đầu ra bộ lọc thay đổi.
+  - `AL BUZ t=<us> st=<OFF|BEEP|CONT>` — ngay sau `tone()` / `noTone()` khi còi đổi trạng thái.
+  - `AL TX seq=<n> t=<us> zone=<n>` — gói ESP-NOW đầu tiên mang vùng tệ nhất mới.
+  - `AL LOOP dt=<us>` — thời gian thực thi mỗi vòng `sensorTask`.
+- **màn hình** (`firmware/waveshare-screen`, env `yolo_uno_alertprobe`):
+  - `AL: RX seq=<n> t=<us> zone=<n>` — trong callback nhận ESP-NOW (đẩy qua hàng đợi, in ở task nền, không chặn Wi-Fi task).
+  - `AL: UI seq=<n> t=<us> zone=<n>` — ngay sau `ui_dashboard_evaluate_hazard()`.
+  - `AL: FLUSH t=<us>` — sự kiện `LV_EVENT_REFR_READY` đầu tiên của LVGL sau dòng `UI`.
+
+### Phân tích log 2 board
+```bash
+python tools/latency/analyze_alert_latency.py sensor.log screen.log --csv-out data/latency/alert_events.csv
+```
+
+- **Đồng hồ hai board độc lập:** công cụ KHÔNG trừ chéo mốc `t` giữa 2 board. Tổng độ trễ được tính bằng `(t_TX - t_RD)` trên sensor-node + `RTT / 2` (radio cùng `seq`) + `(t_FLUSH - t_RX)` trên màn hình, mở vòng `seq` 16-bit.
+- **Giới hạn bắt buộc ghi trong báo cáo:** probe bắt đầu từ mẫu đầu tiên cảm biến đọc thấy vật nên **không bao gồm khoảng chờ lấy mẫu** (`0` đến 1 chu kỳ quét) và **không bao gồm thời gian đáp ứng vật lý của tấm nền LCD**. Hai thành phần này được đo độc lập bằng video 240 hình/giây ở **DMXT-83**.
+- **Cách ly bản phát hành:** firmware thường (`yolo_uno`, `yolo_uno_coreiot`) không biên dịch `alert_probe` và không chứa chuỗi `AL RD` / `AL: RX` trong `firmware.elf`.

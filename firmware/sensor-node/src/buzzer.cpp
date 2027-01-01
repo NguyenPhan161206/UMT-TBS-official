@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 
+#include "alert_probe.h"
 #include "shared_state.h"
 #include "task_cfg.h"
 
@@ -47,6 +48,7 @@ void buzzerTask(void *pvParameters)
             if (beeping || continuous)
             {
                 buzzerToneOff();
+                alertProbeOnBuzzer(0);
                 continuous = false;
                 beeping    = false;
             }
@@ -64,6 +66,7 @@ void buzzerTask(void *pvParameters)
             if (!continuous)
             {
                 buzzerToneOn();
+                alertProbeOnBuzzer(2);
                 continuous = true;
                 beeping    = true;
                 lastBeepStartMs = now;
@@ -82,12 +85,14 @@ void buzzerTask(void *pvParameters)
             if (!beeping && (now - lastBeepStartMs >= BUZZER_WARNING_PERIOD_MS))
             {
                 buzzerToneOn();
+                alertProbeOnBuzzer(1);
                 beeping = true;
                 lastBeepStartMs = now;
             }
             else if (beeping && (now - lastBeepStartMs >= BUZZER_BEEP_ON_MS))
             {
                 buzzerToneOff();
+                alertProbeOnBuzzer(0);
                 beeping = false;
             }
         }
@@ -97,6 +102,7 @@ void buzzerTask(void *pvParameters)
             if (continuous || beeping)
             {
                 buzzerToneOff();
+                alertProbeOnBuzzer(0);
                 continuous = false;
                 beeping    = false;
             }

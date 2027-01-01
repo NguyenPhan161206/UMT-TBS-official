@@ -29,6 +29,18 @@ void test_filter_release_ignores_isolated_far_echoes(void);
 void test_filter_release_after_confirmed_far_samples(void);
 void test_filter_near_target_with_ghost_echoes_stays_near(void);
 
+// near_hold (DMXT-80): giữ DANGER khi vật vào vùng mù gần
+void test_near_hold_slow_approach_enter_e1(void);
+void test_near_hold_fast_approach_enter_e1(void);
+void test_near_hold_armed_no_echo_enter_e2(void);
+void test_near_hold_isolated_near_sample_not_armed(void);
+void test_near_hold_ignores_ghost_far_echoes(void);
+void test_near_hold_axial_retreat_exit_x1(void);
+void test_near_hold_stable_far_background_exit_x2(void);
+void test_near_hold_timeout_exit_x3(void);
+void test_near_hold_no_regression_far_disconnect(void);
+void test_near_hold_independent_of_mute(void);
+
 // Unity stubs: cân bằng giới hạn API của các trình chạy chất lượng (GCC,
 // MinGW). Hàm bỏ trống vì các test dùng fixture cục bộ, không state chung.
 void setUp(void) {}
@@ -64,6 +76,18 @@ int main(void)
     RUN_TEST(test_filter_release_ignores_isolated_far_echoes);
     RUN_TEST(test_filter_release_after_confirmed_far_samples);
     RUN_TEST(test_filter_near_target_with_ghost_echoes_stays_near);
+
+    // near_hold (DMXT-80)
+    RUN_TEST(test_near_hold_slow_approach_enter_e1);
+    RUN_TEST(test_near_hold_fast_approach_enter_e1);
+    RUN_TEST(test_near_hold_armed_no_echo_enter_e2);
+    RUN_TEST(test_near_hold_isolated_near_sample_not_armed);
+    RUN_TEST(test_near_hold_ignores_ghost_far_echoes);
+    RUN_TEST(test_near_hold_axial_retreat_exit_x1);
+    RUN_TEST(test_near_hold_stable_far_background_exit_x2);
+    RUN_TEST(test_near_hold_timeout_exit_x3);
+    RUN_TEST(test_near_hold_no_regression_far_disconnect);
+    RUN_TEST(test_near_hold_independent_of_mute);
 
     return UNITY_END();
 }
