@@ -292,4 +292,3 @@ void sensorTask(void *pvParameters)
         vTaskDelayUntil(&lastWakeTime, pdMS_TO_TICKS(MEASURE_INTERVAL_MS));
     }
 }
-

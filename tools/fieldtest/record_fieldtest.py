@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import contextlib
+import os
 import json
 import math
 import re
@@ -164,16 +166,34 @@ def format_sync_clock(epoch_ms: int | None = None) -> str:
     return f"=== PC CLOCK: {dt.strftime('%Y-%m-%d  %H:%M:%S')}.{dt.microsecond // 1000:03d}  (epoch_ms={int(now_s * 1000)}) ==="
 
 
-def _read_key_nonblocking() -> str | None:
+@contextlib.contextmanager
+def marker_terminal(stream=None):
+    """Đọc phím ngay trên Unix và khôi phục terminal, kể cả khi lỗi."""
+    stream = stream or sys.stdin
+    if sys.platform == "win32" or not stream.isatty():
+        yield
+        return
+    import termios
+    import tty
+    fd = stream.fileno()
+    previous = termios.tcgetattr(fd)
+    try:
+        tty.setcbreak(fd)
+        yield
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, previous)
+
+
+def _read_key_nonblocking(stream=None) -> str | None:
     if sys.platform == "win32":
         import msvcrt
         if msvcrt.kbhit():
-            ch = msvcrt.getwch()
-            return ch.lower()
+            return msvcrt.getwch().lower()
         return None
     import select
-    if select.select([sys.stdin], [], [], 0)[0]:
-        return sys.stdin.read(1).lower()
+    stream = stream or sys.stdin
+    if select.select([stream], [], [], 0)[0]:
+        return os.read(stream.fileno(), 1).decode("utf-8", errors="replace").lower()
     return None
 
 
@@ -303,21 +323,23 @@ def main(argv: list[str] | None = None) -> int:
 
         start_s = time.monotonic()
         try:
-            while not stop_event.is_set():
-                if args.duration > 0 and (time.monotonic() - start_s) >= args.duration:
-                    break
-                ch = _read_key_nonblocking()
-                if ch == "q":
-                    break
-                if ch in ("e", "d", "x"):
-                    rec = build_marker_record(ch)
-                    write_record(rec)
-                    print(f"\n[MARKER] {ch.upper()} @ {rec['recv_epoch_ms']}")
-                elif ch == "n":
-                    ts = int(time.time() * 1000)
-                    note = input("\nGhi chú: ").strip()
-                    write_record(build_marker_record("n", note=note, recv_epoch_ms=ts))
-                time.sleep(0.02)
+            with marker_terminal():
+                while not stop_event.is_set():
+                    if args.duration > 0 and (time.monotonic() - start_s) >= args.duration:
+                        break
+                    ch = _read_key_nonblocking()
+                    if ch == "q":
+                        break
+                    if ch in ("e", "d", "x"):
+                        rec = build_marker_record(ch)
+                        write_record(rec)
+                        print(f"\n[MARKER] {ch.upper()} @ {rec['recv_epoch_ms']}")
+                    elif ch == "n":
+                        ts = int(time.time() * 1000)
+                        # Chế độ cbreak vẫn nhận Enter; đọc từng ký tự để không mất phím.
+                        note = input("\nGhi chú: ").strip()
+                        write_record(build_marker_record("n", note=note, recv_epoch_ms=ts))
+                    time.sleep(0.02)
         except KeyboardInterrupt:
             pass
         finally:

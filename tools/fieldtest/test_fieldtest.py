@@ -189,3 +189,27 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def test_marker_terminal_reads_single_key_and_restores():
+    import os
+    import pty
+    import termios
+    import pytest
+    if sys.platform == "win32":
+        pytest.skip("Unix pseudo-terminal only")
+    master, slave = pty.openpty()
+    try:
+        with os.fdopen(os.dup(slave), "r") as stream:
+            original = termios.tcgetattr(slave)
+            with rf.marker_terminal(stream):
+                os.write(master, b"e")
+                assert rf._read_key_nonblocking(stream) == "e"
+            assert termios.tcgetattr(slave) == original
+            with pytest.raises(RuntimeError):
+                with rf.marker_terminal(stream):
+                    raise RuntimeError("test")
+            assert termios.tcgetattr(slave) == original
+    finally:
+        os.close(master)
+        os.close(slave)

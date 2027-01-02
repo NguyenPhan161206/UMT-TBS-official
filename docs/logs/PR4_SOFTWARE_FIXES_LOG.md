@@ -11,3 +11,8 @@ Xem `docs/roadmaps/pr4-software-fixes.roadmap.json` và `docs/roadmaps/pr4-softw
 - Tách `sensor_task.cpp` khỏi `main.cpp` và bảo toàn `SENSOR_ESPNOW_SLOT` trong main; log ACC cho nhánh HOLD/exit và đánh dấu everEcho trước nhánh thoát. `main.cpp` 317 dòng, sensor task 295 dòng.
 - `python3.12 -m pytest tools/voice tools/accuracy -q`: 38 pass; PlatformIO native: 29 pass; build `yolo_uno`, `yolo_uno_accuracy`: SUCCESS.
 - Chưa kiểm chứng chuỗi ACC bằng board hoặc test tích hợp sensor task giả; build/unit không thay thế xác minh runtime.
+
+## Giai đoạn 2
+
+- Bật cbreak khi ghi mốc trên Unix và khôi phục terminal; đọc phím không đợi Enter. Pseudo-terminal kiểm một phím và phục hồi sau exception. `python3.12 -m pytest tools/fieldtest -q`: 7 pass.
+- Dọn dòng trắng thừa cuối `sensor_task.cpp` phát hiện sau commit trước; chưa kiểm thiết bị.
