@@ -5,3 +5,9 @@ Ngày: 2027-01-02. Base `bef33a1`. Công việc thực hiện trong worktree ri�
 ## Kế hoạch
 
 Xem `docs/roadmaps/pr4-software-fixes.roadmap.json` và `docs/roadmaps/pr4-software-fixes.state.md`. Mỗi giai đoạn có commit và ghi lại lệnh kiểm chứng.
+
+## Giai đoạn 1
+
+- Tách `sensor_task.cpp` khỏi `main.cpp` và bảo toàn `SENSOR_ESPNOW_SLOT` trong main; log ACC cho nhánh HOLD/exit và đánh dấu everEcho trước nhánh thoát. `main.cpp` 317 dòng, sensor task 295 dòng.
+- `python3.12 -m pytest tools/voice tools/accuracy -q`: 38 pass; PlatformIO native: 29 pass; build `yolo_uno`, `yolo_uno_accuracy`: SUCCESS.
+- Chưa kiểm chứng chuỗi ACC bằng board hoặc test tích hợp sensor task giả; build/unit không thay thế xác minh runtime.
