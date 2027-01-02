@@ -3,13 +3,15 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 
+#include "near_hold.h"
 #include "thresholds.h"
 
 // Kết quả một lần đọc RAW từ cảm biến
 struct SensorReading {
-    uint32_t durationUs;   // độ rộng xung Echo (us), 0 nếu chưa có
-    float distanceCm;      // khoảng cách tính được (chỉ có ý nghĩa nếu error == nullptr)
-    const char* error;     // nullptr nếu mẫu hợp lệ, ngược lại là lý do reject
+    uint32_t durationUs;      // độ rộng xung Echo (us), 0 nếu chưa có
+    float distanceCm;         // khoảng cách tính được (chỉ có ý nghĩa nếu error == nullptr)
+    const char* error;        // nullptr nếu mẫu hợp lệ, ngược lại là lý do reject
+    SensorReadClass readClass; // phân loại enum (DMXT-80 M2)
 };
 
 // Một cảm biến JSN-SR04T độc lập (1 cặp chân Trig/Echo + 1 ngắt riêng).

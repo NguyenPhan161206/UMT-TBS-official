@@ -61,6 +61,10 @@ jobs:
         working-directory: firmware/sensor-node
         run: pio run -e yolo_uno_coreiot
 
+      - name: Build sensor-node measurement and voice environments
+        working-directory: firmware/sensor-node
+        run: pio run -e yolo_uno_voice -e yolo_uno_accuracy -e yolo_uno_alertprobe -e yolo_uno_fieldlog
+
       - name: Host unit tests sensor-node (R10)
         working-directory: firmware/sensor-node
         run: pio test -e native
@@ -86,13 +90,14 @@ jobs:
           xvfb-run -a /tmp/host_sim/umt_dash_sim --replay firmware/waveshare-screen/host_sim/tests/fixtures/replay_v2.jsonl --interval 50
           xvfb-run -a /tmp/host_sim/umt_dash_sim --replay firmware/waveshare-screen/host_sim/tests/fixtures/replay_recorder.jsonl
 
-      # Size-gate: sensor-node app partition ~1.3MB (arduino default) → cap 1.2MB.
+      # Sensor: Arduino default_8MB.csv app0/app1 = 0x330000 (3,342,336 B each).
+      # Cap 3,000,000 B leaves 342,336 B spare; full flash size is not the app limit.
       # waveshare-screen partition factory 4MB → cap 3.7MB (92.5%).
       - name: Size gate (R10)
         run: |
           python3 tools/guard/check_size.py \
-            firmware/sensor-node/.pio/build/yolo_uno/firmware.bin 1200000 \
-            firmware/sensor-node/.pio/build/yolo_uno_coreiot/firmware.bin 1200000 \
+            firmware/sensor-node/.pio/build/yolo_uno/firmware.bin 3000000 \
+            firmware/sensor-node/.pio/build/yolo_uno_coreiot/firmware.bin 3000000 \
             firmware/waveshare-screen/.pio/build/yolo_uno/firmware.bin 3700000
 
   security:
@@ -138,10 +143,11 @@ jobs:
           EOF
           python3 tools/guard/gen_credentials.py --check
 
-      - name: pytest tools (R10)
+      # Voice failure-injection harnesses compile real C++ modules with g++ (ubuntu-latest).
+      - name: pytest tools + voice runtime (R10)
         run: |
           pip install pytest
-          python3 -m pytest tools/guard/test_guard.py -q
+          python3 -m pytest tools/guard/test_guard.py tools/voice tools/fieldtest tools/latency tools/accuracy -q
 
       - name: arch_guard.py (G1 B1-B7, R2/R3)
         run: python3 tools/guard/arch_guard.py

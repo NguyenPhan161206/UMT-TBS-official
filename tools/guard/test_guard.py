@@ -107,6 +107,12 @@ def test_scan_secrets_clean_file(tmp_path):
     assert "SECRET-SCAN OK" in p.stdout
 
 
+def test_scan_secrets_doc_wifi_patterns():
+    p = run_script("test_scan_secrets_docs.py")
+    assert p.returncode == 0, p.stderr + p.stdout
+    assert "TEST-SCAN-SECRETS-DOCS OK" in p.stdout
+
+
 # ------------------------------------------------------- check_rulechain_thresholds
 
 

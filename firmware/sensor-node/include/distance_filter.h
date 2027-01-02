@@ -30,6 +30,9 @@ public:
     // Xóa toàn bộ trạng thái bộ lọc (lịch sử, kết quả ổn định, ứng viên bước nhảy)
     void reset();
 
+    // Khởi tạo trực tiếp từ các mẫu đã xác nhận (dùng khi thoát NearFieldHold X1/X2)
+    void seed(const float *samples, size_t count, float stableCm);
+
     // Xử lý một mẫu RAW hợp lệ (đã qua kiểm tra phạm vi ở tầng cảm biến)
     FilterResult process(float rawDistanceCm);
 

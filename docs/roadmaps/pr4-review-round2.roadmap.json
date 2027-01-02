@@ -1,0 +1,79 @@
+{
+  "project_name": "PR4 review round 2",
+  "total_steps": 5,
+  "roadmap": [
+    {
+      "step_id": 1,
+      "task_title": "Kiểm tra đủ mẫu cho từng lượt",
+      "target_files": [
+        "tools/fieldtest/analyze_fieldtest.py",
+        "tools/fieldtest/test_fieldtest.py",
+        "docs/FIELD_TEST.md"
+      ],
+      "prerequisites": [],
+      "objective": "Kiểm tra đủ mẫu cho từng lượt",
+      "definition_of_done": "Lượt thiếu mẫu hoặc có khoảng trống lớn được loại khỏi mẫu số, hiển thị lý do; test đủ và thiếu.",
+      "verification_command": "python3.12 -m pytest tools/fieldtest -q"
+    },
+    {
+      "step_id": 2,
+      "task_title": "Tách khoảng cảnh trống",
+      "target_files": [
+        "tools/fieldtest/analyze_fieldtest.py",
+        "tools/fieldtest/test_fieldtest.py",
+        "docs/FIELD_TEST.md"
+      ],
+      "prerequisites": [
+        1
+      ],
+      "objective": "Tách khoảng cảnh trống",
+      "definition_of_done": "Không tính A/D vào nền; chỉ dùng các khoảng được xác định, kiểm thử hỗn hợp A/B/C/D.",
+      "verification_command": "python3.12 -m pytest tools/fieldtest -q"
+    },
+    {
+      "step_id": 3,
+      "task_title": "Probe còi đủ chuyển trạng thái",
+      "target_files": [
+        "firmware/sensor-node/src/buzzer.cpp",
+        "tools/latency/test_buzzer_transitions.py"
+      ],
+      "prerequisites": [],
+      "objective": "Probe còi đủ chuyển trạng thái",
+      "definition_of_done": "Test chạy buzzerTask thật với mock ghi OFF khi DANGER→CAUTION, SAFE và MUTE.",
+      "verification_command": "python3.12 -m pytest tools/latency -q"
+    },
+    {
+      "step_id": 4,
+      "task_title": "Test tích hợp sensor task và ACC",
+      "target_files": [
+        "tools/accuracy/test_sensor_task_accuracy.py",
+        ".github/workflows/ci.yml"
+      ],
+      "prerequisites": [
+        3
+      ],
+      "objective": "Test tích hợp sensor task và ACC",
+      "definition_of_done": "Chạy sensorTask thật với mock cảm biến, thời gian, state và kiểm ACC qua vào/giữ/thoát HOLD.",
+      "verification_command": "python3.12 -m pytest tools/accuracy -q"
+    },
+    {
+      "step_id": 5,
+      "task_title": "Tổng kiểm phần mềm",
+      "target_files": [
+        "tools/fieldtest/analyze_fieldtest.py",
+        "tools/fieldtest/test_fieldtest.py",
+        "docs/logs/PR4_REVIEW_ROUND2_LOG.md",
+        "docs/roadmaps/pr4-review-round2.state.md"
+      ],
+      "prerequisites": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "objective": "Tổng kiểm phần mềm",
+      "definition_of_done": "Guard, native, pytest, build theo phạm vi; ghi giới hạn không nghiệm thu board.",
+      "verification_command": "python3.12 -m pytest tools/guard/test_guard.py tools/voice tools/fieldtest tools/latency tools/accuracy -q"
+    }
+  ]
+}

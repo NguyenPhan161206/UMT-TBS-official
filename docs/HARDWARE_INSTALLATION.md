@@ -109,7 +109,7 @@ Map dưới đây lấy **duy nhất** từ `firmware/shared/thresholds.h::SENSO
 | `+` | GPIO11 (qua transistor/driver nếu buzzer ≥ 100 mA) |
 | `−` | GND |
 
-> Buzzer kêu cục bộ theo ngưỡng: **WARNING < 50 cm** (chu kỳ 3 s), **DANGER < 20 cm** (chu kỳ 1 s)
+> Buzzer kêu cục bộ theo ngưỡng: **CAUTION ≤ 100 cm** (bíp 120 ms mỗi 1 s), **DANGER ≤ 30 cm** (kêu liên tục)
 > — nguồn duy nhất `firmware/shared/thresholds.h`.
 
 ---

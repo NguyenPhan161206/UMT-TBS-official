@@ -1,0 +1,95 @@
+{
+  "project_name": "PR4 software fixes",
+  "total_steps": 6,
+  "roadmap": [
+    {
+      "step_id": 1,
+      "task_title": "Tách sensor task và giữ đủ ACC",
+      "target_files": [
+        "firmware/sensor-node/src/main.cpp",
+        "firmware/sensor-node/src/sensor_task.cpp",
+        "firmware/sensor-node/include/sensor_task.h"
+      ],
+      "prerequisites": [],
+      "objective": "Tách sensor task và giữ đủ ACC",
+      "definition_of_done": "Mỗi lần đọc tạo ACC trong env accuracy kể cả HOLD; sensor task và main không vượt 400 dòng; native và build phù hợp.",
+      "verification_command": "(cd firmware/sensor-node && python3.12 -m platformio test -e native)"
+    },
+    {
+      "step_id": 2,
+      "task_title": "Ghi phím Linux chính xác",
+      "target_files": [
+        "tools/fieldtest/record_fieldtest.py",
+        "tools/fieldtest/test_fieldtest.py"
+      ],
+      "prerequisites": [],
+      "objective": "Ghi phím Linux chính xác",
+      "definition_of_done": "Phím nhận ngay, phục hồi terminal cả khi lỗi và ghi chú, có test pseudo terminal.",
+      "verification_command": "python3.12 -m pytest tools/fieldtest -q"
+    },
+    {
+      "step_id": 3,
+      "task_title": "Tách nền báo nhầm",
+      "target_files": [
+        "tools/fieldtest/analyze_fieldtest.py",
+        "tools/fieldtest/test_fieldtest.py",
+        "docs/FIELD_TEST.md"
+      ],
+      "prerequisites": [
+        2
+      ],
+      "objective": "Tách nền báo nhầm",
+      "definition_of_done": "Phần A có mục tiêu không tính báo nhầm; C tính nền đúng, test và tài liệu rõ giới hạn.",
+      "verification_command": "python3.12 -m pytest tools/fieldtest -q"
+    },
+    {
+      "step_id": 4,
+      "task_title": "Cấu hình còi và mốc probe",
+      "target_files": [
+        "firmware/sensor-node/platformio.ini",
+        "firmware/sensor-node/src/field_log.cpp",
+        "docs/FIELD_TEST.md"
+      ],
+      "prerequisites": [
+        1
+      ],
+      "objective": "Cấu hình còi và mốc probe",
+      "definition_of_done": "Env mặc định và probe chọn còi; mô tả buz là zone dự kiến, không khẳng định đầu ra vật lý.",
+      "verification_command": "(cd firmware/sensor-node && python3.12 -m platformio run -e yolo_uno)"
+    },
+    {
+      "step_id": 5,
+      "task_title": "Tích hợp test vào CI",
+      "target_files": [
+        ".github/workflows/ci.yml",
+        "tools/latency/test_alert_latency.py"
+      ],
+      "prerequisites": [
+        2,
+        3,
+        4
+      ],
+      "objective": "Tích hợp test vào CI",
+      "definition_of_done": "CI gọi test fieldtest và latency; kiểm chứng hồi quy.",
+      "verification_command": "python3.12 -m pytest tools/fieldtest tools/latency tools/guard tools/voice -q"
+    },
+    {
+      "step_id": 6,
+      "task_title": "Tổng kiểm và báo cáo",
+      "target_files": [
+        "docs/logs/PR4_SOFTWARE_FIXES_LOG.md",
+        "docs/roadmaps/pr4-software-fixes.state.md"
+      ],
+      "prerequisites": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "objective": "Tổng kiểm và báo cáo",
+      "definition_of_done": "Guard, native, build phù hợp; log kết quả và giới hạn không có thiết bị.",
+      "verification_command": "python3 tools/guard/scan_secrets.py"
+    }
+  ]
+}

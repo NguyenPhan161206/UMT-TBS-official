@@ -75,12 +75,14 @@ jobs:
         working-directory: firmware/waveshare-screen
         run: pio run -e yolo_uno
 
-      # Size-gate (R10): sensor-node ~1.3MB app partition → cap 1.2MB; waveshare 4MB → cap 3.7MB.
+      # Sensor: Arduino default_8MB.csv app0/app1 = 0x330000 (3,342,336 B each).
+      # Cap 3,000,000 B leaves 342,336 B spare; full flash size is not the app limit.
+      # Waveshare factory app 4MB -> cap 3,700,000 B (unchanged).
       - name: Size gate (R10)
         run: |
           python3 tools/guard/check_size.py \
-            firmware/sensor-node/.pio/build/yolo_uno/firmware.bin 1200000 \
-            firmware/sensor-node/.pio/build/yolo_uno_coreiot/firmware.bin 1200000 \
+            firmware/sensor-node/.pio/build/yolo_uno/firmware.bin 3000000 \
+            firmware/sensor-node/.pio/build/yolo_uno_coreiot/firmware.bin 3000000 \
             firmware/waveshare-screen/.pio/build/yolo_uno/firmware.bin 3700000
 
       # Staging: đổi tên binary theo chuẩn CD (docs/CD_RELEASE.md) + checksum.

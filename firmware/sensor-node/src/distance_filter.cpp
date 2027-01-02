@@ -436,3 +436,14 @@ bool DistanceFilter::getStable(float &outCm) const
     outCm = _stableDistanceCm;
     return true;
 }
+
+void DistanceFilter::seed(const float *samples, size_t count, float stableCm)
+{
+    reset();
+    if (samples != nullptr && count > 0)
+    {
+        replaceHistoryWith(samples, count);
+    }
+    _hasStable = true;
+    _stableDistanceCm = stableCm;
+}

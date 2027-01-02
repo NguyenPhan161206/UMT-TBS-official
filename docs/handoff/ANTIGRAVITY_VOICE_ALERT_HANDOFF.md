@@ -1,5 +1,20 @@
 # HANDOFF cho Antigravity — Cảnh báo giọng nói thay còi bíp (sensor-node)
 
+> **Cập nhật chân 2026-11-28:** theo yêu cầu đồng bộ với dây trên Yolo UNO OhStem,
+> cấu hình hiện tại là **A5/GPIO12 -> BCLK, A0/GPIO1 -> LRC, A1/GPIO2 -> DIN**.
+> GPIO13 trong phần lịch sử bên dưới là cấu hình cũ; D2 không phải GPIO2.
+> Xem `docs/logs/SENSOR_NODE_VOICE_PINMAP_20261128_LOG.md` để biết build/flash
+> và giới hạn nghiệm thu. Nguồn chân duy nhất vẫn là `firmware/shared/thresholds.h`.
+
+> **Cập nhật triển khai 2026-11-20 — nhánh `khuong`:** firmware hiện đã có MAX98357A
+> I2S và clip PCM nhúng; các bước/thuật toán bên dưới là đề xuất lịch sử, không phải
+> bảng nghiệm thu hiện tại. Phần sửa độ tin cậy code theo
+> `docs/roadmaps/voice-reliability.state.md`; test host/build không xác nhận loa thật.
+> Nguồn chân hiện hành là `firmware/shared/thresholds.h`: **BCLK=GPIO12,
+> LRC=GPIO13, DIN=GPIO2**. GPIO14 từng là đề xuất cũ, không phải DIN đang dùng.
+> Chưa xác minh nhãn D2 trên board, dây thực tế, tín hiệu I2S hoặc khả năng nghe;
+> người dùng đang yêu cầu chỉ làm trên code, chưa nghiệm thu phần cứng.
+
 > Tài liệu tự đủ. Làm **tuần tự từng step**, verify xong mới sang step kế, cập nhật
 > `docs/roadmaps/voice-alert.state.md` sau mỗi step. Roadmap: `docs/roadmaps/voice-alert.roadmap.json`.
 > Step 4 độc lập, có thể làm sớm; step 8 BLOCKED tới khi người dùng có loa + amp.
@@ -10,7 +25,7 @@
 - Nội dung: **tiếng Việt, theo vị trí**: 6 vị trí × 2 mức = **12 clip**.
 - Chưa có file giọng thật → dùng **WAV placeholder** (âm hiệu sin, KHÔNG phải giọng nói) để kiểm chứng toàn pipeline; người dùng thay sau.
 
-## 1. Bối cảnh code hiện tại (đã xác minh)
+## 1. Bối cảnh code khi lập đề xuất (lịch sử)
 - `firmware/sensor-node/src/buzzer.cpp`: `buzzerTask` đọc `sharedStateGetNearest()` (chỉ khoảng cách nhỏ nhất, **không biết vị trí**),
   DANGER (`<= SENSOR_DANGER_CM=30`) kêu liên tục, CAUTION (`<= SENSOR_CAUTION_CM=100`) bíp mỗi `BUZZER_WARNING_PERIOD_MS=1000`,
   tắt nếu `sharedStateGetMute()` (nút Mute từ màn hình qua ESP-NOW) hoặc không có cảm biến hợp lệ. `BUZZER_PIN=11` (`firmware/shared/thresholds.h`).
@@ -66,10 +81,10 @@ extern const voice_clip_t VOICE_CLIPS[VOICE_CLIP_COUNT];   /* mảng mẫu nằm
 #define VOICE_DANGER_REPEAT_GAP_MS  1200  /* nghỉ giữa 2 lần xướng DANGER */
 #define VOICE_MIN_GAP_MS             800  /* nghỉ tối thiểu giữa 2 clip khác nhau (chống spam) */
 #define VOICE_REARM_SAFE_MS         2000  /* phải ở SAFE bấy nhiêu ms mới xướng lại từ đầu */
-/* Chân I2S (đề xuất; PHẢI xác minh free — xem step 5) */
+/* Chân theo code hiện tại; vẫn PHẢI xác minh phần cứng — xem ghi chú đầu tài liệu. */
 #define VOICE_I2S_BCLK_PIN 12
 #define VOICE_I2S_LRC_PIN  13
-#define VOICE_I2S_DOUT_PIN 14
+#define VOICE_I2S_DOUT_PIN 2
 ```
 
 ### `include/voice_policy.h` (C++ thuần, không Arduino/FreeRTOS)
@@ -128,9 +143,10 @@ bool sharedStateGetNearestIndex(size_t &sensorIndex, float &distanceCm);  /* cù
 
 ### Phần cứng (đề xuất, người dùng chưa có — step 7 viết vào tài liệu)
 - Module **MAX98357A** (I2S class-D, mono) + loa 4–8 Ω 3–5 W (cabin xe tải ồn → ưu tiên loa ≥ 5 W, đường kính ≥ 50 mm).
-- Đấu: `BCLK→GPIO12`, `LRC→GPIO13`, `DIN→GPIO14`, `VIN→5 V`, `GND→GND chung`, `SD` để hở (mono mix) hoặc kéo lên 3V3 qua trở; `GAIN` mặc định.
+- Chân theo code: `BCLK→GPIO12`, `LRC→GPIO13`, `DIN→GPIO2`; nguồn đề xuất `VIN→5 V`, `GND→GND chung`. Đây chưa phải sơ đồ đấu dây đã nghiệm thu.
+- `SD/EN` phải theo sơ đồ breakout cụ thể: LOW là shutdown; để hở chỉ bật được nếu mạch kéo lên của module bảo đảm mức hoạt động. Không giả định mọi MAX98357A breakout để hở SD đều bật; `GAIN` theo module.
 - Nguồn xe tải thường 24 V → cần bộ hạ áp 5 V (buck) đủ ≥ 1 A, chống nhiễu; chung GND với sensor-node.
-- **GPIO 12/13/14 là đề xuất**: phải xác minh với danh sách GPIO cấm trong `docs/HARDWARE_INSTALLATION.md` (47/48 PSRAM, 26–32 flash SPI0, 19/20 USB) và không trùng `SENSOR_PINS` (3,4,5,6,7,8,9,10,17,18,21,38) và `BUZZER_PIN=11`. Nếu trùng/cấm thì chọn chân khác và cập nhật mọi nơi (thresholds.h là nguồn duy nhất).
+- **GPIO 12/13/2 là cấu hình code, chưa xác minh đấu dây**: đối chiếu danh sách GPIO cấm trong `docs/HARDWARE_INSTALLATION.md` (47/48 PSRAM, 26–32 flash SPI0, 19/20 USB), `SENSOR_PINS` (3,4,5,6,7,8,9,10,17,18,21,38) và `BUZZER_PIN=11`. Không tự đổi chân khi chưa có bằng chứng; `thresholds.h` là nguồn duy nhất.
 
 ---
 
