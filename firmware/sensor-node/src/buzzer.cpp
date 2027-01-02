@@ -79,6 +79,7 @@ void buzzerTask(void *pvParameters)
             {
                 /* Vừa thoát khỏi DANGER, dừng kêu liên tục. */
                 buzzerToneOff();
+                alertProbeOnBuzzer(0);
                 continuous = false;
                 beeping    = false;
             }
