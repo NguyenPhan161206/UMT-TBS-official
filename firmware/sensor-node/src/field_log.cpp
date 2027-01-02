@@ -129,7 +129,8 @@ void fieldLogEmit(uint32_t nowMs)
     }
 
     uint8_t zone = computeWorstZone();
-    uint8_t buz = sharedStateGetMute() ? 0 : zone;
+    // Chỉ là mức cảnh báo dự kiến, không phản ánh chân còi hay âm thanh thật.
+    uint8_t buzExpected = sharedStateGetMute() ? 0 : zone;
 
     Serial.printf(
         "FT t=%lu raw=[%s,%s,%s,%s,%s,%s] cls=[%c,%c,%c,%c,%c,%c] "
@@ -143,7 +144,7 @@ void fieldLogEmit(uint32_t nowMs)
         (unsigned)s_slots[0].health, (unsigned)s_slots[1].health,
         (unsigned)s_slots[2].health, (unsigned)s_slots[3].health,
         (unsigned)s_slots[4].health, (unsigned)s_slots[5].health,
-        (unsigned)zone, (unsigned)buz,
+        (unsigned)zone, (unsigned)buzExpected,
         (unsigned)s_slots[0].hold, (unsigned)s_slots[1].hold,
         (unsigned)s_slots[2].hold, (unsigned)s_slots[3].hold,
         (unsigned)s_slots[4].hold, (unsigned)s_slots[5].hold);

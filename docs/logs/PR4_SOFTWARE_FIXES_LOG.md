@@ -20,3 +20,8 @@ Xem `docs/roadmaps/pr4-software-fixes.roadmap.json` và `docs/roadmaps/pr4-softw
 ## Giai đoạn 3
 
 - Loại các mẫu vùng phủ tĩnh phần A khỏi nền tính báo nhầm; vẫn tính phần C và các đoạn ngoài khoảng bảo vệ. Có test A/C. `python3.12 -m pytest tools/fieldtest -q`: 8 pass. Chưa xác thực nhãn trên dữ liệu hiện trường.
+
+## Giai đoạn 4
+
+- Cấu hình mặc định và alertprobe dùng còi, voice chuyển sang env `yolo_uno_voice`; `buz` được ghi rõ là dự kiến, không phải âm thanh thật. Không đổi chân thiết bị.
+- Build yolo_uno, yolo_uno_voice, yolo_uno_alertprobe, yolo_uno_fieldlog: SUCCESS; kiểm tra ELF cách ly voice/probe/log PASS; pytest fieldtest/voice: 37 pass. Chưa flash/đo chân/loa.

@@ -22,7 +22,7 @@ FT t=<ms> raw=[r0..r5] cls=[c0..c5] out=[o0..o5] h=[h0..h5] zone=<0|1|2> buz=<0|
 - `out`: khoảng cách sau bộ lọc (`cm`, `nan` nếu chưa hợp lệ).
 - `h`: `sensor_health_t` (`0=OK, 1=OUT_OF_RANGE, 2=DISCONNECTED, 3=STALE`).
 - `zone`: vùng tệ nhất toàn hệ thống (`0=SAFE, 1=CAUTION, 2=DANGER`) theo `firmware/shared/thresholds.h`.
-- `buz`: trạng thái còi (`0=OFF/MUTED, 1=CAUTION, 2=DANGER`).
+- `buz`: mức âm thanh **dự kiến** suy từ zone và mute (`0=OFF/MUTED, 1=CAUTION, 2=DANGER`), không phải trạng thái chân còi/loa; không dùng để chứng minh âm thanh hay đo độ trễ đầu ra.
 - `hold`: cờ giữ vùng gần cho từng slot (in `0` cho tới khi hoàn tất DMXT-80).
 
 ---
