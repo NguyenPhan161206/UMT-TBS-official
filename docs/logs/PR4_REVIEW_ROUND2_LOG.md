@@ -14,3 +14,7 @@ Base `f162346`; roadmap `docs/roadmaps/pr4-review-round2.roadmap.json`; chỉ ki
 ## Giai đoạn 3
 
 - Bổ sung AL BUZ OFF khi DANGER → CAUTION. Test biên dịch buzzerTask thật với GPIO/RTOS giả: tái hiện fail trước sửa, pass sau sửa cho CAUTION/SAFE/MUTE. `python3.12 -m pytest tools/latency -q`: 14 pass; build `yolo_uno_alertprobe` SUCCESS. Chưa đo thiết bị.
+
+## Giai đoạn 4
+
+- Biên dịch và chạy `sensor_task.cpp` thật cùng bộ lọc/near-hold, giả lập dữ liệu siêu âm và RTOS; xác nhận ACC ghi đủ mẫu khi vào, giữ và thoát near-hold. Thêm `tools/accuracy` vào CI. `python3.12 -m pytest tools/accuracy -q`: 10 pass. Không thay thế phép đo cảm biến thật.

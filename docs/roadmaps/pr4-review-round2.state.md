@@ -7,7 +7,7 @@ Base `f162346`; không flash hoặc đổi trạng thái Jira.
 | 1 | Kiểm tra đủ mẫu cho từng lượt | DONE | pytest fieldtest 9 pass |
 | 2 | Tách khoảng cảnh trống | DONE | pytest fieldtest 10 pass |
 | 3 | Probe còi đủ chuyển trạng thái | DONE | pytest latency 14; build alertprobe SUCCESS |
-| 4 | Test tích hợp sensor task và ACC | TODO | — |
+| 4 | Test tích hợp sensor task và ACC | DONE | pytest accuracy 10 pass; thêm vào CI |
 | 5 | Tổng kiểm phần mềm | TODO | — |
 
 ## Contracts

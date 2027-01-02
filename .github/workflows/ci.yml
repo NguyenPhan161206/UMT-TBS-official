@@ -147,7 +147,7 @@ jobs:
       - name: pytest tools + voice runtime (R10)
         run: |
           pip install pytest
-          python3 -m pytest tools/guard/test_guard.py tools/voice tools/fieldtest tools/latency -q
+          python3 -m pytest tools/guard/test_guard.py tools/voice tools/fieldtest tools/latency tools/accuracy -q
 
       - name: arch_guard.py (G1 B1-B7, R2/R3)
         run: python3 tools/guard/arch_guard.py
