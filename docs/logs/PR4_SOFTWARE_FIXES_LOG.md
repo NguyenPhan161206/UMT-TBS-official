@@ -29,3 +29,11 @@ Xem `docs/roadmaps/pr4-software-fixes.roadmap.json` và `docs/roadmaps/pr4-softw
 ## Giai đoạn 5
 
 - CI chạy thêm test fieldtest/latency và build các env voice, accuracy, alertprobe, fieldlog. Chạy lệnh pytest tương ứng local: 81 pass; arch_guard và check_rulechain PASS. Workflow chưa được chạy trên GitHub.
+
+## Giai đoạn 6 — tổng kiểm trên máy
+
+- `python3 tools/guard/scan_secrets.py`, `arch_guard.py`, `check_rulechain_thresholds.py`: PASS.
+- `python3.12 -m pytest tools/guard/test_guard.py tools/voice tools/fieldtest tools/latency tools/accuracy -q`: 90 pass. Native 29/29; sensor-node `yolo_uno`, `yolo_uno_accuracy`, `yolo_uno_alertprobe`, `yolo_uno_fieldlog`, `yolo_uno_voice`, `yolo_uno_coreiot`, `yolo_uno_coreiot_algotest` build SUCCESS. CoreIoT chỉ build, không kết nối cloud; header sinh từ cấu hình local và gitignored.
+- CI YAML parse và kiểm cấu trúc roadmap PASS; `git diff bef33a1 --check` PASS. GitHub CI chưa chạy trên các commit mới.
+- Không flash, đo board, chạy cloud hay thực địa. Nhánh voice dùng pin theo PR gốc, chưa tích hợp thay đổi pin local `09776fc`; không suy kết quả chạy thiết bị từ build.
+- ACC trên nhánh near-hold chưa có test integration chạy sensor task, cần bổ sung và xác nhận khi có thiết bị. Chưa chứng minh ngưỡng X3 5 giây; cần DMXT-79/GVHD. File generated `voice_clips_gen.cpp` và `distance_filter.cpp` vượt 400 dòng là nợ sẵn của PR, không đụng ngoài phạm vi.
