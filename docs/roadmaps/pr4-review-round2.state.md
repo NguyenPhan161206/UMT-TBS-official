@@ -1,0 +1,19 @@
+# PR4 review round 2 — ledger
+
+Base `f162346`; không flash hoặc đổi trạng thái Jira.
+
+| Bước | Nội dung | Trạng thái | Bằng chứng |
+|---|---|---|---|
+| 1 | Kiểm tra đủ mẫu cho từng lượt | TODO | — |
+| 2 | Tách khoảng cảnh trống | TODO | — |
+| 3 | Probe còi đủ chuyển trạng thái | TODO | — |
+| 4 | Test tích hợp sensor task và ACC | TODO | — |
+| 5 | Tổng kiểm phần mềm | TODO | — |
+
+## Contracts
+
+Thiếu dữ liệu không suy ra bỏ sót; cảnh có mục tiêu không phải cảnh trống; mốc âm thanh là điều khiển, không phải phép đo vật lý.
+
+## Deviations
+
+Chưa có.
