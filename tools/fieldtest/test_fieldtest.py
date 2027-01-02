@@ -96,6 +96,8 @@ def test_trial_detection_miss_and_danger() -> None:
         # Lượt 3: e=11000, x=13000 -> cảnh báo sớm 200ms (10800 >= 10700) vẫn tính phát hiện
         _ft(10800, zone=1, out_slot0=90.0),
         rf.build_marker_record("e", recv_epoch_ms=11000),
+        _ft(11500, zone=0),
+        _ft(12500, zone=0),
         rf.build_marker_record("x", recv_epoch_ms=13000),
     ]
     rep = af.analyze_records(records)
@@ -229,3 +231,16 @@ def test_coverage_section_is_not_false_alarm_background():
     assert report.coverage_cells[0].covered
     assert [e.ts_ms for e in report.false_alarms_caution] == [4000]
     assert report.bg_duration_s == 2.0
+
+
+def test_missing_and_gapped_trials_are_not_counted_as_misses():
+    missing = [_meta(), rf.build_marker_record("e", recv_epoch_ms=1000),
+               rf.build_marker_record("x", recv_epoch_ms=3000)]
+    gap = [_meta(), rf.build_marker_record("e", recv_epoch_ms=1000),
+           _ft(1100, 0), _ft(2900, 0), rf.build_marker_record("x", recv_epoch_ms=3000)]
+    for records in (missing, gap):
+        report = af.analyze_records(records)
+        assert report.trials[0].detected_caution is None
+        assert report.trials[0].invalid_reason
+        assert "Detection CAUTION+: 0/0" in af.format_summary(report)
+        assert "Invalid trials: 1" in af.format_summary(report)

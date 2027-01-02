@@ -64,7 +64,7 @@ python tools/fieldtest/analyze_fieldtest.py data/fieldtest/*.jsonl --out-dir dat
 ## 3. Định nghĩa chính thức các chỉ số (dùng cho bài báo)
 
 1. **Phát hiện theo lượt (Trial Detection / Miss):**
-   - Một lượt di chuyển kéo dài từ mốc `t_e` đến `t_x`.
+   - Một lượt di chuyển kéo dài từ mốc `t_e` đến `t_x`. Lượt thiếu mẫu hoặc có khoảng trống quá 1000 ms (kể cả đầu/cuối lượt) được báo không đủ dữ liệu và không đưa vào mẫu số; 1000 ms là ngưỡng kiểm tra dữ liệu, cần xác định phù hợp với nhịp ghi thực tế.
    - Lượt được tính là **phát hiện** (`CAUTION+`) nếu hệ thống báo từ `CAUTION` trở lên (`zone >= 1`) tại ít nhất một mẫu trong khoảng `[t_e - 0,3 s, t_x]`; ngược lại là **bỏ sót (miss)**.
    - Với lượt có mốc `t_d`: lượt được tính là **phát hiện `DANGER`** nếu hệ thống báo `DANGER` (`zone >= 2`) trong khoảng `[t_d - 0,3 s, t_x]`.
 2. **Trễ phát hiện thô (Detection Latency):**

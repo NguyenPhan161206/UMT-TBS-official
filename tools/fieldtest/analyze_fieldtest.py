@@ -38,6 +38,7 @@ SLOT_NAMES = ("FRONT", "REAR", "LEFT_FRONT", "LEFT_REAR", "RIGHT_FRONT", "RIGHT_
 ENTER_TOL_MS = 300
 FALSE_ALARM_GUARD_MS = 1000
 COVERAGE_THRESHOLD = 0.80
+MAX_SAMPLE_GAP_MS = 1000  # Ngưỡng kiểm tra dữ liệu, không phải tiêu chí hiệu năng.
 WILSON_Z_95 = 1.959963984540054
 
 
@@ -72,10 +73,11 @@ class TrialResult:
     t_e: int
     t_x: int
     t_d: int | None
-    detected_caution: bool
+    detected_caution: bool | None
     latency_caution_ms: float | None
     detected_danger: bool | None
     latency_danger_ms: float | None
+    invalid_reason: str | None = None
 
 
 @dataclass
@@ -213,6 +215,20 @@ def _analyze_coverage(records: list[dict[str, Any]]) -> list[CoverageCell]:
     return out
 
 
+def _trial_data_error(samples: list[dict[str, Any]], t_e: int, t_x: int,
+                      max_gap_ms: int = MAX_SAMPLE_GAP_MS) -> str | None:
+    if t_x < t_e:
+        return "invalid marker order"
+    times = sorted(int(s["recv_epoch_ms"]) for s in samples
+                   if t_e <= int(s["recv_epoch_ms"]) <= t_x)
+    if not times:
+        return "no samples during trial"
+    boundaries = [t_e, *times, t_x]
+    if any(b - a > max_gap_ms for a, b in zip(boundaries, boundaries[1:])):
+        return f"sample gap exceeds {max_gap_ms} ms"
+    return None
+
+
 def analyze_records(records: list[dict[str, Any]]) -> AnalysisReport:
     report = AnalysisReport()
     ft_samples = sorted(
@@ -224,16 +240,17 @@ def analyze_records(records: list[dict[str, Any]]) -> AnalysisReport:
 
     for tr in raw_trials:
         t_e, t_x, t_d = tr["t_e"], tr["t_x"], tr["t_d"]
+        invalid_reason = _trial_data_error(ft_samples, t_e, t_x)
         c_hits = [
             s for s in ft_samples
             if (t_e - ENTER_TOL_MS) <= int(s["recv_epoch_ms"]) <= t_x and int(s.get("zone", 0)) >= 1
         ]
-        det_c = bool(c_hits)
-        lat_c = float(int(c_hits[0]["recv_epoch_ms"]) - t_e) if c_hits else None
+        det_c = bool(c_hits) if invalid_reason is None else None
+        lat_c = float(int(c_hits[0]["recv_epoch_ms"]) - t_e) if c_hits and invalid_reason is None else None
 
         det_d: bool | None = None
         lat_d: float | None = None
-        if t_d is not None:
+        if t_d is not None and invalid_reason is None:
             d_hits = [
                 s for s in ft_samples
                 if (t_d - ENTER_TOL_MS) <= int(s["recv_epoch_ms"]) <= t_x and int(s.get("zone", 0)) >= 2
@@ -254,6 +271,7 @@ def analyze_records(records: list[dict[str, Any]]) -> AnalysisReport:
                 latency_caution_ms=lat_c,
                 detected_danger=det_d,
                 latency_danger_ms=lat_d,
+                invalid_reason=invalid_reason,
             )
         )
 
@@ -361,8 +379,10 @@ def export_coverage_svg(cells: list[CoverageCell], out_svg: Path) -> None:
 
 
 def format_summary(report: AnalysisReport) -> str:
-    n = len(report.trials)
-    k_c = sum(1 for t in report.trials if t.detected_caution)
+    valid_trials = [t for t in report.trials if t.invalid_reason is None]
+    invalid_trials = [t for t in report.trials if t.invalid_reason is not None]
+    n = len(valid_trials)
+    k_c = sum(1 for t in valid_trials if t.detected_caution)
     lo_c, hi_c = wilson_ci(k_c, n)
     d_trials = [t for t in report.trials if t.detected_danger is not None]
     k_d = sum(1 for t in d_trials if t.detected_danger)
@@ -380,6 +400,8 @@ def format_summary(report: AnalysisReport) -> str:
         f"Detection CAUTION+: {k_c}/{n} ({(100.0 * k_c / n if n else 0.0):.1f}%, Wilson 95% [{lo_c*100:.1f}%, {hi_c*100:.1f}%])",
         f"Detection DANGER:   {k_d}/{len(d_trials)} ({(100.0 * k_d / len(d_trials) if d_trials else 0.0):.1f}%, Wilson 95% [{lo_d*100:.1f}%, {hi_d*100:.1f}%])",
     ]
+    lines.append(f"Invalid trials: {len(invalid_trials)}")
+    lines.extend(f"  {t.trial_id}: {t.invalid_reason}" for t in invalid_trials)
     if lat_stats.get("n", 0) > 0:
         lines.append(
             f"Latency (t_alert - t_e, ms): n={lat_stats['n']} p50={lat_stats['p50']:.1f} "
