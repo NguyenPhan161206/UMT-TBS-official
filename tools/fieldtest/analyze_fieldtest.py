@@ -392,8 +392,10 @@ def format_summary(report: AnalysisReport) -> str:
 
     lines = [
         f"FT samples: {report.total_ft_samples}",
-        f"Detection CAUTION+: {k_c}/{n} ({(100.0 * k_c / n if n else 0.0):.1f}%, Wilson 95% [{lo_c*100:.1f}%, {hi_c*100:.1f}%])",
-        f"Detection DANGER:   {k_d}/{len(d_trials)} ({(100.0 * k_d / len(d_trials) if d_trials else 0.0):.1f}%, Wilson 95% [{lo_d*100:.1f}%, {hi_d*100:.1f}%])",
+        (f"Detection CAUTION+: {k_c}/{n} ({100.0 * k_c / n:.1f}%, Wilson 95% [{lo_c*100:.1f}%, {hi_c*100:.1f}%])"
+         if n else "Detection CAUTION+: 0/0 (unavailable: no valid trials)"),
+        (f"Detection DANGER:   {k_d}/{len(d_trials)} ({100.0 * k_d / len(d_trials):.1f}%, Wilson 95% [{lo_d*100:.1f}%, {hi_d*100:.1f}%])"
+         if d_trials else "Detection DANGER:   0/0 (unavailable: no valid trials)"),
     ]
     lines.append(f"Invalid trials: {len(invalid_trials)}")
     lines.extend(f"  {t.trial_id}: {t.invalid_reason}" for t in invalid_trials)

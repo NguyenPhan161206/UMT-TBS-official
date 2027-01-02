@@ -243,7 +243,8 @@ def test_missing_and_gapped_trials_are_not_counted_as_misses():
         report = af.analyze_records(records)
         assert report.trials[0].detected_caution is None
         assert report.trials[0].invalid_reason
-        assert "Detection CAUTION+: 0/0" in af.format_summary(report)
+        assert "Detection CAUTION+: 0/0 (unavailable: no valid trials)" in af.format_summary(report)
+        assert "Detection DANGER:   0/0 (unavailable: no valid trials)" in af.format_summary(report)
         assert "Invalid trials: 1" in af.format_summary(report)
 
 

@@ -18,3 +18,12 @@ Base `f162346`; roadmap `docs/roadmaps/pr4-review-round2.roadmap.json`; chỉ ki
 ## Giai đoạn 4
 
 - Biên dịch và chạy `sensor_task.cpp` thật cùng bộ lọc/near-hold, giả lập dữ liệu siêu âm và RTOS; xác nhận ACC ghi đủ mẫu khi vào, giữ và thoát near-hold. Thêm `tools/accuracy` vào CI. `python3.12 -m pytest tools/accuracy -q`: 10 pass. Không thay thế phép đo cảm biến thật.
+
+## Giai đoạn 5 — tổng kiểm
+
+- Khi tổng kiểm phát hiện tổng hợp 0/0 hiện 0%, đã sửa CAUTION/DANGER thành unavailable và kiểm thử trường hợp này.
+- `scan_secrets.py`, `arch_guard.py`, `check_rulechain_thresholds.py`: OK.
+- `python3.12 -m pytest tools/guard/test_guard.py tools/voice tools/fieldtest tools/latency tools/accuracy -q`: 94 pass.
+- `python3.12 -m platformio test -e native`: 29 pass.
+- Build sensor-node 6 env: `yolo_uno`, `yolo_uno_coreiot`, `yolo_uno_accuracy`, `yolo_uno_alertprobe`, `yolo_uno_fieldlog`, `yolo_uno_voice`: SUCCESS; PlatformIO local 6.2.0 khác CI 6.1.19.
+- Chưa flash, đo thiết bị, kiểm âm thanh, cloud hoặc thực địa; build và dữ liệu giả không chứng minh đạt nghiệm thu vật lý. Khoảng hở 1000 ms và quy tắc cảnh C cần đối chiếu phương án đo thực tế; X3 cần xác nhận bằng dữ liệu/giảng viên. CI trên GitHub cho các commit local chưa chạy.

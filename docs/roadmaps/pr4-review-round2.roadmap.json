@@ -47,7 +47,7 @@
       "task_title": "Test tích hợp sensor task và ACC",
       "target_files": [
         "tools/accuracy/test_sensor_task_accuracy.py",
-        "firmware/sensor-node/src/sensor_task.cpp"
+        ".github/workflows/ci.yml"
       ],
       "prerequisites": [
         3
@@ -60,6 +60,8 @@
       "step_id": 5,
       "task_title": "Tổng kiểm phần mềm",
       "target_files": [
+        "tools/fieldtest/analyze_fieldtest.py",
+        "tools/fieldtest/test_fieldtest.py",
         "docs/logs/PR4_REVIEW_ROUND2_LOG.md",
         "docs/roadmaps/pr4-review-round2.state.md"
       ],
