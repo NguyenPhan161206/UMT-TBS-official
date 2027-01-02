@@ -6,3 +6,7 @@ Base `f162346`; roadmap `docs/roadmaps/pr4-review-round2.roadmap.json`; chỉ ki
 
 - Lượt không có mẫu hoặc khoảng trống >1000 ms được báo không đủ dữ liệu, không tính vào mẫu số; test thiếu mẫu và khoảng trống. Ngưỡng 1000 ms là ngưỡng chất lượng dữ liệu đề xuất, cần xác nhận nhịp thực tế.
 - `python3.12 -m pytest tools/fieldtest -q`: 9 pass.
+
+## Giai đoạn 2
+
+- Chỉ tính báo nhầm trong phần C cảnh trống, tách phiên metadata; A/B/D/E không là nền. Không có thời gian C thì báo unavailable thay vì 0/h. Test A/B/C/D/E tổng hợp; pytest fieldtest 10 pass. Quy tắc bảo thủ này cần ghi lại khi so sánh định nghĩa Jira cũ.

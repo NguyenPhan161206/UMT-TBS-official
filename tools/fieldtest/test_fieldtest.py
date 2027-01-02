@@ -112,7 +112,7 @@ def test_trial_detection_miss_and_danger() -> None:
 
 def test_false_alarms_between_trials() -> None:
     records = [
-        _meta(trial_id="B2", recv_epoch_ms=0),
+        _meta(trial_id="B2", section="C", recv_epoch_ms=0),
         # Lượt thật [5000, 7000] -> vùng bảo vệ [4000, 8000]
         rf.build_marker_record("e", recv_epoch_ms=5000),
         rf.build_marker_record("x", recv_epoch_ms=7000),
@@ -169,8 +169,9 @@ def test_empty_and_background_only_edge_cases() -> None:
     assert empty_rep.total_ft_samples == 0
     assert empty_rep.trials == []
     assert "FT samples: 0" in af.format_summary(empty_rep)
+    assert "False alarms: unavailable" in af.format_summary(empty_rep)
 
-    bg_only = [_ft(1000, zone=0), _ft(2000, zone=0), _ft(3000, zone=0)]
+    bg_only = [_meta(section="C"), _ft(1000, zone=0), _ft(2000, zone=0), _ft(3000, zone=0)]
     bg_rep = af.analyze_records(bg_only)
     assert bg_rep.total_ft_samples == 3
     assert len(bg_rep.false_alarms_caution) == 0
@@ -244,3 +245,15 @@ def test_missing_and_gapped_trials_are_not_counted_as_misses():
         assert report.trials[0].invalid_reason
         assert "Detection CAUTION+: 0/0" in af.format_summary(report)
         assert "Invalid trials: 1" in af.format_summary(report)
+
+
+def test_only_explicit_empty_scene_c_counts_false_alarms():
+    records = []
+    for section, ts in [("A", 1000), ("B", 4000), ("D", 7000), ("E", 10000), ("C", 13000)]:
+        records += [_meta(section=section, trial_id=section, recv_epoch_ms=ts),
+                    _ft(ts, zone=0), _ft(ts + 500, zone=2, out_slot0=20),
+                    _ft(ts + 1000, zone=0)]
+    report = af.analyze_records(records)
+    assert [e.ts_ms for e in report.false_alarms_caution] == [13500]
+    assert [e.ts_ms for e in report.false_alarms_danger] == [13500]
+    assert report.bg_duration_s == 1.0

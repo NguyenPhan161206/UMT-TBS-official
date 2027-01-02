@@ -275,51 +275,46 @@ def analyze_records(records: list[dict[str, Any]]) -> AnalysisReport:
             )
         )
 
-    # Phần A có mục tiêu tại lưới nhưng không nhất thiết có mốc e/x.
-    # Không dùng các mẫu đó làm nền cảnh trống/báo nhầm.
-    section_by_sample = {}
-    current_section = None
+    # Chỉ section C được giao thức xác định là cảnh trống; A/B/D/E có mục tiêu.
+    # Mỗi metadata mở một phiên mới, không cộng thời gian qua ranh giới phiên.
+    context_by_sample = {}
+    current_section, session_id = None, 0
     for rec in records:
         if rec.get("type") == "meta":
             current_section = rec.get("section")
+            session_id += 1
         elif rec.get("type") == "ft":
-            section_by_sample[id(rec)] = current_section
-    prev_c = False
-    prev_d = False
-    previous_section = None
-    for idx, s in enumerate(ft_samples):
-        ts = int(s["recv_epoch_ms"])
-        zone = int(s.get("zone", 0))
-        section = section_by_sample.get(id(s))
-        if section == "A":
-            prev_c = prev_d = False
-            previous_section = section
+            context_by_sample[id(rec)] = (current_section, session_id)
+    prev_c = prev_d = False
+    previous_session = None
+    for idx, sample in enumerate(ft_samples):
+        ts = int(sample["recv_epoch_ms"])
+        section, session = context_by_sample.get(id(sample), (None, 0))
+        if section != "C":
+            previous_session = None
             continue
-        if previous_section == "A":
+        if session != previous_session:
             prev_c = prev_d = False
-        previous_section = section
-        in_guard = _in_any_guard_window(ts, raw_trials)
-        is_c = zone >= 1
-        is_d = zone >= 2
-        if not in_guard:
+        previous_session = session
+        zone = int(sample.get("zone", 0))
+        is_c, is_d = zone >= 1, zone >= 2
+        if not _in_any_guard_window(ts, raw_trials):
             if is_c and not prev_c:
-                report.false_alarms_caution.append(
-                    FalseAlarmEvent(ts, "CAUTION", _triggering_slots(s, 1))
-                )
+                report.false_alarms_caution.append(FalseAlarmEvent(ts, "CAUTION", _triggering_slots(sample, 1)))
             if is_d and not prev_d:
-                report.false_alarms_danger.append(
-                    FalseAlarmEvent(ts, "DANGER", _triggering_slots(s, 2))
-                )
-            if idx + 1 < len(ft_samples) and section_by_sample.get(id(ft_samples[idx + 1])) != "A":
-                dt_ms = max(0, min(1000, int(ft_samples[idx + 1]["recv_epoch_ms"]) - ts))
-                dt_s = dt_ms / 1000.0
-                report.bg_duration_s += dt_s
-                if is_c:
-                    report.bg_false_caution_s += dt_s
-                if is_d:
-                    report.bg_false_danger_s += dt_s
-        prev_c = is_c
-        prev_d = is_d
+                report.false_alarms_danger.append(FalseAlarmEvent(ts, "DANGER", _triggering_slots(sample, 2)))
+            if idx + 1 < len(ft_samples):
+                next_sample = ft_samples[idx + 1]
+                next_context = context_by_sample.get(id(next_sample), (None, 0))
+                if next_context == ("C", session):
+                    dt_ms = max(0, min(1000, int(next_sample["recv_epoch_ms"]) - ts))
+                    dt_s = dt_ms / 1000.0
+                    report.bg_duration_s += dt_s
+                    if is_c:
+                        report.bg_false_caution_s += dt_s
+                    if is_d:
+                        report.bg_false_danger_s += dt_s
+        prev_c, prev_d = is_c, is_d
 
     report.coverage_cells = _analyze_coverage(records)
     return report
@@ -407,11 +402,14 @@ def format_summary(report: AnalysisReport) -> str:
             f"Latency (t_alert - t_e, ms): n={lat_stats['n']} p50={lat_stats['p50']:.1f} "
             f"p95={lat_stats['p95']:.1f} max={lat_stats['max']:.1f}"
         )
-    lines.append(
-        f"False alarms (bg={report.bg_duration_s:.1f}s): "
-        f"CAUTION+={len(report.false_alarms_caution)} ({fa_c_rate:.2f}/h, {fa_c_pct:.2f}% time) | "
-        f"DANGER={len(report.false_alarms_danger)} ({fa_d_rate:.2f}/h, {fa_d_pct:.2f}% time)"
-    )
+    if report.bg_duration_s > 0:
+        lines.append(
+            f"False alarms (bg={report.bg_duration_s:.1f}s): "
+            f"CAUTION+={len(report.false_alarms_caution)} ({fa_c_rate:.2f}/h, {fa_c_pct:.2f}% time) | "
+            f"DANGER={len(report.false_alarms_danger)} ({fa_d_rate:.2f}/h, {fa_d_pct:.2f}% time)"
+        )
+    else:
+        lines.append("False alarms: unavailable (no section C background duration)")
     if report.false_alarms_caution:
         slot_counts: dict[str, int] = {}
         for ev in report.false_alarms_caution:
