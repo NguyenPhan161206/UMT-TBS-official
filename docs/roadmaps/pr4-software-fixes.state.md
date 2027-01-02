@@ -9,7 +9,7 @@ Roadmap: `docs/roadmaps/pr4-software-fixes.roadmap.json`.
 | 2 | Ghi phím Linux chính xác | DONE | pytest fieldtest 7 pass, pseudo-terminal |
 | 3 | Tách nền báo nhầm | DONE | pytest fieldtest 8 pass |
 | 4 | Cấu hình còi và mốc probe | DONE (build) | 4 env build, ELF isolation; pytest 37 |
-| 5 | Tích hợp test vào CI | TODO | — |
+| 5 | Tích hợp test vào CI | DONE (local) | pytest 81 pass; CI YAML chưa chạy trên GitHub |
 | 6 | Tổng kiểm và báo cáo | TODO | — |
 
 ## Contract
