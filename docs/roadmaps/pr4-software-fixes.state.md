@@ -7,7 +7,7 @@ Roadmap: `docs/roadmaps/pr4-software-fixes.roadmap.json`.
 |---|---|---|---|
 | 1 | Tách sensor task và giữ đủ ACC | DONE (build/native) | native 29/29; build yolo_uno + accuracy; pytest voice/accuracy 38 |
 | 2 | Ghi phím Linux chính xác | DONE | pytest fieldtest 7 pass, pseudo-terminal |
-| 3 | Tách nền báo nhầm | TODO | — |
+| 3 | Tách nền báo nhầm | DONE | pytest fieldtest 8 pass |
 | 4 | Cấu hình còi và mốc probe | TODO | — |
 | 5 | Tích hợp test vào CI | TODO | — |
 | 6 | Tổng kiểm và báo cáo | TODO | — |

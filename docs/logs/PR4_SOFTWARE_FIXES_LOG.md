@@ -16,3 +16,7 @@ Xem `docs/roadmaps/pr4-software-fixes.roadmap.json` và `docs/roadmaps/pr4-softw
 
 - Bật cbreak khi ghi mốc trên Unix và khôi phục terminal; đọc phím không đợi Enter. Pseudo-terminal kiểm một phím và phục hồi sau exception. `python3.12 -m pytest tools/fieldtest -q`: 7 pass.
 - Dọn dòng trắng thừa cuối `sensor_task.cpp` phát hiện sau commit trước; chưa kiểm thiết bị.
+
+## Giai đoạn 3
+
+- Loại các mẫu vùng phủ tĩnh phần A khỏi nền tính báo nhầm; vẫn tính phần C và các đoạn ngoài khoảng bảo vệ. Có test A/C. `python3.12 -m pytest tools/fieldtest -q`: 8 pass. Chưa xác thực nhãn trên dữ liệu hiện trường.

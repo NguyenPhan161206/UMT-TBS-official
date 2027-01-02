@@ -213,3 +213,19 @@ def test_marker_terminal_reads_single_key_and_restores():
     finally:
         os.close(master)
         os.close(slave)
+
+
+def test_coverage_section_is_not_false_alarm_background():
+    records = [
+        _meta(trial_id="A1", section="A", grid_id="G1", recv_epoch_ms=0),
+        _ft(1000, zone=1, out_slot0=50.0),
+        _ft(2000, zone=1, out_slot0=50.0),
+        _meta(trial_id="C1", section="C", recv_epoch_ms=3000),
+        _ft(3000, zone=0),
+        _ft(4000, zone=1, out_slot0=50.0),
+        _ft(5000, zone=0),
+    ]
+    report = af.analyze_records(records)
+    assert report.coverage_cells[0].covered
+    assert [e.ts_ms for e in report.false_alarms_caution] == [4000]
+    assert report.bg_duration_s == 2.0

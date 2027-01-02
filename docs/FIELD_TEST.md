@@ -72,7 +72,7 @@ python tools/fieldtest/analyze_fieldtest.py data/fieldtest/*.jsonl --out-dir dat
    - Ghi chú giới hạn: số đo này chịu sai số phản xạ bấm phím người vận hành khoảng ±0,2 s; độ trễ vật lý chính xác đo bằng video 240 hình/giây (DMXT-83).
 3. **Báo nhầm (False Alarm):**
    - Mọi **cạnh lên** của trạng thái từ `CAUTION` trở lên (`zone >= 1`, và tách riêng `zone >= 2`) nằm **ngoài** tất cả các khoảng bảo vệ `[t_e - 1,0 s, t_x + 1,0 s]`.
-   - Báo cáo: số lần báo nhầm mỗi giờ (tính trên tổng thời gian nền ngoài các khoảng bảo vệ), phần trăm thời gian báo giả (tách `CAUTION+` và `DANGER`), kèm tên slot cảm biến gây kích hoạt.
+   - Báo cáo: số lần báo nhầm mỗi giờ (tính trên tổng thời gian nền ngoài các khoảng bảo vệ; loại phần A vì có mục tiêu tĩnh), phần trăm thời gian báo giả (tách `CAUTION+` và `DANGER`), kèm tên slot cảm biến gây kích hoạt.
 4. **Vùng phủ tĩnh (Static Coverage):**
    - Tại mỗi ô lưới `(x_m, y_m)` trong phần A, tính tỷ lệ mẫu báo từ `CAUTION` trở lên (`zone >= 1`) trong cửa sổ 5 giây.
    - Ô lưới được tính là **được phủ (covered)** khi tỷ lệ mẫu `>= 80%`. Xuất `coverage.csv` và bản đồ `coverage_map.svg` có đường bao xe và vị trí 6 cảm biến.

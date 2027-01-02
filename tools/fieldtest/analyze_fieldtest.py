@@ -257,11 +257,29 @@ def analyze_records(records: list[dict[str, Any]]) -> AnalysisReport:
             )
         )
 
+    # Phần A có mục tiêu tại lưới nhưng không nhất thiết có mốc e/x.
+    # Không dùng các mẫu đó làm nền cảnh trống/báo nhầm.
+    section_by_sample = {}
+    current_section = None
+    for rec in records:
+        if rec.get("type") == "meta":
+            current_section = rec.get("section")
+        elif rec.get("type") == "ft":
+            section_by_sample[id(rec)] = current_section
     prev_c = False
     prev_d = False
+    previous_section = None
     for idx, s in enumerate(ft_samples):
         ts = int(s["recv_epoch_ms"])
         zone = int(s.get("zone", 0))
+        section = section_by_sample.get(id(s))
+        if section == "A":
+            prev_c = prev_d = False
+            previous_section = section
+            continue
+        if previous_section == "A":
+            prev_c = prev_d = False
+        previous_section = section
         in_guard = _in_any_guard_window(ts, raw_trials)
         is_c = zone >= 1
         is_d = zone >= 2
@@ -274,7 +292,7 @@ def analyze_records(records: list[dict[str, Any]]) -> AnalysisReport:
                 report.false_alarms_danger.append(
                     FalseAlarmEvent(ts, "DANGER", _triggering_slots(s, 2))
                 )
-            if idx + 1 < len(ft_samples):
+            if idx + 1 < len(ft_samples) and section_by_sample.get(id(ft_samples[idx + 1])) != "A":
                 dt_ms = max(0, min(1000, int(ft_samples[idx + 1]["recv_epoch_ms"]) - ts))
                 dt_s = dt_ms / 1000.0
                 report.bg_duration_s += dt_s
